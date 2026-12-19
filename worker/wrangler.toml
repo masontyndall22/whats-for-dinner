@@ -17,7 +17,7 @@ VAPID_SUBJECT = "https://github.com/"   # a URL or mailto: push services can use
 [[d1_databases]]
 binding = "DB"
 database_name = "whats-for-dinner-db"
-database_id = "REPLACE_ME"              # printed by: npx wrangler d1 create whats-for-dinner-db
+database_id = "cd2d7c3c-56b8-4780-b7df-158f21c4def9"              # printed by: npx wrangler d1 create whats-for-dinner-db
 
 # Secrets (set with `npx wrangler secret put NAME`, typed at the prompt, never in this file):
 #   APP_PIN            PIN the app asks for before saving (letters/numbers, case-sensitive)
