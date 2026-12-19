@@ -1,0 +1,254 @@
+{
+  "updated": "2026-12-19T12:00:00.000Z",
+  "recipes": [
+    {
+      "id": 1,
+      "title": "Sheet Pan Sausage and Peppers",
+      "sourceUrl": "",
+      "servings": 4,
+      "minutes": 35,
+      "ingredients": [
+        "1 lb Italian sausage, sliced",
+        "2 red bell peppers, sliced",
+        "1 yellow onion, sliced",
+        "2 tbsp olive oil",
+        "3 cloves garlic, minced",
+        "1 tsp dried oregano",
+        "Salt and pepper to taste"
+      ],
+      "steps": [
+        "Heat the oven to 425°F.",
+        "Toss everything with the oil and oregano on a sheet pan.",
+        "Roast 25 minutes, stirring once, until the sausage browns."
+      ],
+      "note": "",
+      "image": "sample/pan.jpg",
+      "addedBy": "",
+      "date": "2026-12-19",
+      "seen": false,
+      "carry": false,
+      "ratings": []
+    },
+    {
+      "id": 2,
+      "title": "Weeknight Taco Bowls",
+      "sourceUrl": "",
+      "servings": 4,
+      "minutes": 30,
+      "ingredients": [
+        "1 lb ground beef",
+        "1 can (15 oz) black beans, drained and rinsed",
+        "1 cup white rice",
+        "1/2 yellow onion, diced",
+        "2 garlic cloves, minced",
+        "2 tsp ground cumin",
+        "1 cup shredded cheddar cheese",
+        "1 avocado, sliced",
+        "1/4 cup sour cream",
+        "1 lime"
+      ],
+      "steps": [
+        "Cook the rice.",
+        "Brown the beef with the onion, garlic and cumin.",
+        "Stir in the beans until warm.",
+        "Spoon over rice and top with cheese, avocado, sour cream and lime."
+      ],
+      "note": "Double the beans if it’s for lunches too.",
+      "image": "sample/bowl.jpg",
+      "addedBy": "",
+      "date": "2026-12-19",
+      "seen": true,
+      "carry": false,
+      "ratings": [
+        {
+          "who": "partner",
+          "name": "Alex",
+          "stars": 5,
+          "cleanup": 1
+        },
+        {
+          "who": "me",
+          "name": "You",
+          "stars": 4,
+          "cleanup": 2
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Creamy Tomato Pasta",
+      "sourceUrl": "",
+      "servings": 4,
+      "minutes": 25,
+      "ingredients": [
+        "12 oz penne pasta",
+        "1 can (28 oz) crushed tomatoes",
+        "1/2 cup heavy cream",
+        "2 tbsp butter",
+        "4 cloves garlic, minced",
+        "1/2 cup grated parmesan",
+        "1/4 tsp red pepper flakes",
+        "Fresh basil"
+      ],
+      "steps": [
+        "Boil the pasta and save a cup of the water.",
+        "Melt the butter and soften the garlic.",
+        "Add the tomatoes and simmer 10 minutes.",
+        "Stir in the cream, parmesan and pasta. Loosen with pasta water."
+      ],
+      "note": "",
+      "image": "sample/pasta.jpg",
+      "addedBy": "",
+      "date": "2026-12-19",
+      "seen": true,
+      "carry": true,
+      "ratings": [
+        {
+          "who": "partner",
+          "name": "Alex",
+          "stars": 4,
+          "cleanup": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Lemon Chicken and Potatoes",
+      "sourceUrl": "",
+      "servings": 4,
+      "minutes": 50,
+      "ingredients": [
+        "1 1/2 lbs boneless, skinless chicken thighs",
+        "1 1/2 lbs baby potatoes, halved",
+        "2 lemons",
+        "3 tbsp olive oil",
+        "5 cloves garlic, minced",
+        "1 tsp dried oregano",
+        "Salt and pepper to taste"
+      ],
+      "steps": [
+        "Heat the oven to 425°F.",
+        "Toss the potatoes with half the oil and roast 15 minutes.",
+        "Coat the chicken in the rest of the oil, lemon juice, garlic and oregano.",
+        "Add it to the pan and roast 25 minutes, until it reaches 165°F."
+      ],
+      "note": "",
+      "image": "sample/lemon.jpg",
+      "addedBy": "",
+      "date": "2026-12-19",
+      "seen": true,
+      "carry": false,
+      "ratings": [
+        {
+          "who": "partner",
+          "name": "Alex",
+          "stars": 5,
+          "cleanup": 3
+        },
+        {
+          "who": "me",
+          "name": "You",
+          "stars": 4,
+          "cleanup": 3
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Black Bean Quesadillas",
+      "sourceUrl": "",
+      "servings": 2,
+      "minutes": 15,
+      "ingredients": [
+        "4 flour tortillas",
+        "1 can (15 oz) black beans, drained",
+        "1 cup shredded cheddar cheese",
+        "1/4 yellow onion, diced",
+        "1/2 tsp ground cumin",
+        "1 tbsp butter"
+      ],
+      "steps": [
+        "Mash the beans with the cumin and onion.",
+        "Fill the tortillas with beans and cheese.",
+        "Fry in butter until crisp on both sides."
+      ],
+      "note": "",
+      "image": "sample/ques.jpg",
+      "addedBy": "",
+      "date": "2026-12-19",
+      "seen": true,
+      "carry": false,
+      "ratings": [
+        {
+          "who": "partner",
+          "name": "Alex",
+          "stars": 3,
+          "cleanup": 1
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Butter Chicken",
+      "sourceUrl": "",
+      "servings": 4,
+      "minutes": 45,
+      "ingredients": [
+        "2 lbs boneless, skinless chicken thighs",
+        "1 can (15 oz) tomato sauce",
+        "3/4 cup heavy cream",
+        "4 tbsp butter",
+        "1 yellow onion, diced",
+        "4 cloves garlic, minced",
+        "1 tbsp grated ginger",
+        "2 tbsp garam masala",
+        "1 1/2 cups basmati rice"
+      ],
+      "steps": [
+        "Brown the chicken in half the butter and set aside.",
+        "Soften the onion, garlic and ginger. Stir in the spices.",
+        "Add the tomato sauce and simmer 15 minutes.",
+        "Return the chicken, add the cream and the rest of the butter, and cook through."
+      ],
+      "note": "",
+      "image": "sample/curry.jpg",
+      "addedBy": "",
+      "date": "2026-12-19",
+      "seen": true,
+      "carry": false,
+      "ratings": [
+        {
+          "who": "partner",
+          "name": "Alex",
+          "stars": 5,
+          "cleanup": 2
+        }
+      ]
+    }
+  ],
+  "plan": [
+    {
+      "id": 1,
+      "recipeId": 2,
+      "day": 1,
+      "servings": 4,
+      "via": ""
+    }
+  ],
+  "checks": [],
+  "extras": [
+    {
+      "id": 1,
+      "title": "Paper towels",
+      "addedBy": ""
+    }
+  ],
+  "limit": 3,
+  "partner": {
+    "1": 1,
+    "3": 1,
+    "4": 1,
+    "5": 0,
+    "6": 1
+  }
+}

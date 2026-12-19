@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17191c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dinner">
+  <title>What’s For Dinner</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brandmark" data-el="app-name">What’s For Dinner</div>
+    <div class="topbar-right">
+      <button type="button" class="bell" data-el="bell" aria-label="Settings and notifications" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- RECIPES -->
+    <section class="page" data-page="recipes">
+      <div data-el="next-up" hidden></div>
+      <div class="alert-banner" data-el="alert-banner" hidden>
+        <p data-el="alert-banner-text">Get a notification when something new is added.</p>
+        <div class="alert-banner-actions">
+          <button type="button" class="btn-ghost" data-el="alert-banner-on">Turn on</button>
+          <button type="button" class="btn-link" data-el="alert-banner-dismiss">Not now</button>
+        </div>
+      </div>
+      <div class="page-head with-action">
+        <div><h1 class="is-section">All recipes</h1><p class="sub" data-el="recipes-sub">Loading…</p></div>
+        <button type="button" class="btn-add" data-el="add-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add recipe</button>
+      </div>
+      <div class="toolbar">
+        <input type="search" class="search" data-el="search" placeholder="Search by name or ingredient" aria-label="Search recipes" autocomplete="off">
+      </div>
+      <button type="button" class="chip" data-el="easy-only" aria-pressed="false" hidden>Easy cleanup</button>
+      <ul data-el="recipe-list" class="recipe-list"></ul>
+    </section>
+
+    <!-- SWIPE -->
+    <section class="page" data-page="swipe" hidden>
+      <div class="page-head with-action">
+        <div><h1>Swipe</h1><p class="sub" data-el="swipe-sub"></p></div>
+        <div class="stepper" data-el="swipe-limit"></div>
+      </div>
+      <div data-el="swipe-deck" class="deck"></div>
+      <div class="swipe-buttons" data-el="swipe-buttons">
+        <button type="button" data-el="swipe-undo" class="is-small" aria-label="Undo last swipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L5 10l4 4M5 10h9a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button type="button" data-el="swipe-no" aria-label="Not this week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button type="button" data-el="swipe-yes" class="is-yes" aria-label="Sounds good"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+        <button type="button" data-el="swipe-super" class="is-small is-super" aria-label="Super like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.7 20l1.1-6L3.4 9.800l6-.8z"/></svg></button>
+      </div>
+    </section>
+
+    <!-- ONE RECIPE (opened from a card) -->
+    <section class="page" data-page="recipe" hidden>
+      <button type="button" class="round-back" data-el="recipe-back" aria-label="All recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <article data-el="recipe-view" class="recipe-view"></article>
+    </section>
+
+    <!-- ADD / EDIT -->
+    <section class="page" data-page="add" hidden>
+      <button type="button" class="btn-back" data-el="add-back">Back</button>
+      <div class="page-head"><h1 data-el="form-title">Add a recipe</h1></div>
+      <div class="card" data-el="import-card">
+        <form class="form" data-el="import-form" novalidate>
+          <label class="field">
+            <span>Link to a recipe or TikTok, or the recipe’s text</span>
+            <textarea data-el="import-text" rows="2" autocapitalize="off" autocomplete="off" placeholder="https://"></textarea>
+          </label>
+          <div class="button-row">
+            <button type="button" class="btn-primary" data-el="import-paste">Paste and import</button>
+            <button type="submit" class="btn-ghost" data-el="import-go">Import</button>
+          </div>
+          <p class="form-msg" data-el="import-msg" role="status"></p>
+        </form>
+      </div>
+      <form class="card form" data-el="recipe-form" novalidate>
+        <div class="photo-field">
+          <img data-el="photo-preview" alt="Recipe photo" hidden>
+          <label class="btn-ghost"><span data-el="photo-label">Add a photo</span><input type="file" accept="image/*" data-el="photo-file"></label>
+          <button type="button" class="btn-link" data-el="photo-remove" hidden>Remove</button>
+        </div>
+        <label class="field"><span>Name</span><input data-el="title" maxlength="120" autocomplete="off" autocapitalize="sentences"></label>
+        <div class="field-pair">
+          <label class="field"><span>Serves</span><input data-el="servings" type="number" inputmode="numeric" min="1" max="100"></label>
+          <label class="field"><span>Minutes</span><input data-el="minutes" type="number" inputmode="numeric" min="1" max="2880"></label>
+        </div>
+        <label class="field"><span>Ingredients <em>(one per line)</em></span><textarea data-el="ingredients" rows="8" placeholder="1 lb ground beef&#10;2 cloves garlic, minced"></textarea></label>
+        <label class="field"><span>Steps <em>(one per line)</em></span><textarea data-el="steps" rows="6"></textarea></label>
+        <label class="field"><span>Note <em>(optional)</em></span><input data-el="note" maxlength="500" autocomplete="off" placeholder="Go easy on the chili flakes"></label>
+        <label class="field"><span>Link <em>(optional)</em></span><input data-el="source-url" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off"></label>
+        <p class="form-msg" data-el="form-msg" role="status"></p>
+        <button class="btn-primary" type="submit" data-el="submit">Save recipe</button>
+        <button class="btn-danger" type="button" data-el="delete" hidden>Delete recipe</button>
+      </form>
+    </section>
+
+    <!-- THIS WEEK -->
+    <section class="page" data-page="week" hidden>
+      <div class="page-head"><h1>This week</h1><p class="sub" data-el="week-sub"></p></div>
+      <div class="alert-banner" data-el="rate-last" hidden>
+        <p data-el="rate-last-text"></p>
+        <button type="button" class="btn-ghost" data-el="rate-last-open">Rate them</button>
+      </div>
+      <ul data-el="week-list" class="week-list"></ul>
+      <div data-el="week-backups" class="backups"></div>
+      <div class="week-actions" data-el="week-actions" hidden>
+        <button type="button" class="btn-primary" data-el="week-shop">See the grocery list</button>
+        <button type="button" class="btn-ghost" data-el="week-clear">Start a new week</button>
+      </div>
+    </section>
+
+    <!-- GROCERIES -->
+    <section class="page" data-page="groceries" hidden>
+      <div class="page-head"><h1>Groceries</h1><p class="sub" data-el="grocery-sub"></p></div>
+      <form class="toolbar" data-el="extra-form">
+        <input class="search" data-el="extra" maxlength="80" placeholder="Add something else" aria-label="Add something else" autocomplete="off" enterkeyhint="done">
+        <button type="submit" class="btn-ghost" data-el="extra-add">Add</button>
+      </form>
+      <div data-el="grocery-list" class="aisles"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" data-el="tabbar">
+    <a href="#recipes" data-tab="recipes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 4v16"/></svg><span>Recipes</span>
+    </a>
+    <a href="#swipe" data-tab="swipe">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h11v15H8zM8 8l-4 1.5 3 9"/></svg><span>Swipe</span>
+    </a>
+    <a href="#week" data-tab="week">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg><span>This week</span>
+    </a>
+    <a href="#groceries" data-tab="groceries">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-2 11H5zM8 9l3-5M16 9l-3-5"/></svg><span>Groceries</span>
+    </a>
+  </nav>
+  <!-- Pages without a tab of their own. js/nav.js reads its routes from data-tab links. -->
+  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a></nav>
+
+  <div class="sheet" data-el="sheet" hidden>
+    <div class="sheet-backdrop" data-el="sheet-close-bg"></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <h2 id="sheet-title">Settings</h2>
+        <button type="button" class="sheet-x" data-el="sheet-close" aria-label="Close">✕</button>
+      </div>
+      <label class="field">
+        <span>Your name <em>(shown on what you add)</em></span>
+        <input data-el="my-name" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="e.g. Sam">
+      </label>
+      <label class="field">
+        <span>PIN <em>(needed to save)</em></span>
+        <input type="password" data-el="pin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Letters or numbers">
+      </label>
+      <div class="alerts">
+        <span class="alerts-title">Notifications</span>
+        <p data-el="push-status">Checking…</p>
+        <div class="alerts-actions">
+          <button type="button" class="btn-ghost" data-el="push-toggle" hidden>Turn on</button>
+          <button type="button" class="btn-link" data-el="push-test" hidden>Send a test</button>
+        </div>
+      </div>
+      <p class="fine" data-el="mode-note"></p>
+      <button type="button" class="btn-primary sheet-done" data-el="sheet-done">Done</button>
+    </section>
+  </div>
+
+  <div class="sheet is-under" data-el="rate-sheet" hidden>
+    <div class="sheet-backdrop" data-el="rate-close-bg"></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rate-heading">
+      <div class="sheet-head">
+        <h2 id="rate-heading" data-el="rate-title" tabindex="-1"></h2>
+        <button type="button" class="sheet-x" data-el="rate-close" aria-label="Close">✕</button>
+      </div>
+      <p class="fine" data-el="rate-note"></p>
+      <ul class="rate-list" data-el="rate-list"></ul>
+      <button type="button" class="btn-primary" data-el="rate-go">Done</button>
+    </section>
+  </div>
+
+  <div class="match" data-el="match" role="dialog" aria-modal="true" aria-labelledby="match-title" hidden></div>
+
+  <div class="toast" data-el="toast" role="status" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# About this app
+
+- **Name:** What’s For Dinner (curly apostrophe: a straight one would break the quotes in js/config.js and sw.js)
+- **Live site:** https://masontyndall22.github.io/whats-for-dinner/
+- **Worker:** https://whats-for-dinner-api.REPLACE_ME.workers.dev
+- **Database:** whats-for-dinner-db (Cloudflare D1)
+- **What it's for:** save recipes from websites and TikTok without the life story, plan the week's dinners, and get one combined grocery list.
+- **Who uses it:** two people, on their phones.
+
+## Data
+
+| Entity | Fields | Rules |
+|--------|--------|-------|
+| recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, image, addedBy | title unique; ingredients kept exactly as written |
+| plan | recipeId, day (0 = Sunday, null = any), servings | one running week; a recipe is on it once |
+| votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone |
+| ratings | recipeId, rater (name), stars 1-5, cleanup 1-3 | one per person per recipe, kept for good; the app shows averages |
+| settings | dinners, week, cards | dinners a week needs (default 4), week number, cards in this week's deck |
+| grocery_checks | item key | key includes the amount, so needing more un-ticks an item |
+| grocery_extras | title, addedBy | things no recipe asks for |
+
+`GET /api/kitchen` returns all of it, and every write returns the same shape.
+
+## Tabs
+
+- **Recipes:** search, add to this week with +. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
+- **Swipe:** one recipe at a time. Right = yes, left = no, up = super like. Pick how many dinners the week needs.
+- **This week:** day and servings per meal, Start a new week.
+- **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored.
+
+## Importing (worker/src/import.js)
+
+1. The page's own recipe data (schema.org JSON-LD). 2. AI (`worker/src/ai.js`), if `ANTHROPIC_API_KEY` is set.
+3. `splitText()` on the phone for captions and pasted text.
+TikTok: the official oEmbed address gives the caption and cover photo only. Nothing reads the video's audio or on-screen text.
+The phone shrinks photos to about 100 KB and saves its own copy, because TikTok cover links expire.
+
+## Swiping (js/match.js holds every rule; the Worker imports it too)
+
+- A match = a yes from two different names. It joins the week if there's room, else it's a backup.
+- Super like: one each per week. It still needs the other person's yes. On a full week it takes the spot of the newest regular match.
+- Meals added by hand, or given a day, are never bumped.
+- Taking a meal off votes it down for the week, and the top backup moves up.
+- Start a new week opens a rating screen, then clears votes. That week's dinners sit out of the next week's deck.
+- The deck is 20 cards, the same for both. "Show more" deals 20 more to both. Order: last week's backups, then up to 12 recipes you haven't both swiped (oldest first), then the rest by stars and time since you had it.
+- Both pass on a recipe 3 weeks running: it sits out 4 weeks. Averaging 2 stars or less: out of the deck, still in Recipes.
+- A recipe only one person liked gets no special place, because that would give the vote away.
+- Backups go back in the deck to swipe again. They don't join the new menu by themselves (decided 2026-12-19).
+- When everyone has finished the deck and the week has room, recipes only one person liked are shown to both, without saying who.
+
+## Notifications
+
+- A match → the other phone (the one swiping sees it on screen).
+- New recipe, or a meal added to this week → every other subscribed phone.
+
+## Still to build
+
+- **Tonight:** quick swipe over dine-out places they add themselves (cuisine, price). First match wins.
+
+## Decisions and preferences
+
+- 2026-12-19: no Walmart aisle lookup (no official access) and no aisle learning; idea dropped.
+- 2026-12-19: look is "Service" (option B): graphite, photo-led, edge to edge, ice-blue accent, Geist. Sharp and modern, nothing childlike.
+- 2026-12-19: no week dates, just one running menu with Start a new week.
+- 2026-12-19: amounts round up to the next kitchen fraction. Units that don't convert are listed side by side.
+- 2026-12-19: dine-out options are a list they add to, not a live nearby search.
+- 2026-12-19: ticks made without signal are kept on the phone and sent later.
+
+## Database migrations run
+
+- None yet (fresh install from schema.sql).

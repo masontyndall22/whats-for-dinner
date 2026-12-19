@@ -1,0 +1,26 @@
+# Cloudflare Worker config. No secrets in this file: it is committed to a public repo.
+# Placeholder values are filled in once per app (TEMPLATE.md, step 3). This file is APP-OWNED:
+# never overwrite an app's copy with the template's when pulling shell updates.
+name = "whats-for-dinner-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+APP_NAME = "What’s For Dinner"
+# Comma-separated sites allowed to call the API. ORIGIN ONLY: scheme + host (+ port), no path.
+#   right: "https://masontyndall22.github.io"
+#   wrong: "https://masontyndall22.github.io/my-app/"
+# Add ",http://localhost:8080" while testing locally.
+ALLOWED_ORIGINS = "https://masontyndall22.github.io"
+VAPID_SUBJECT = "https://github.com/"   # a URL or mailto: push services can use to reach you
+
+[[d1_databases]]
+binding = "DB"
+database_name = "whats-for-dinner-db"
+database_id = "REPLACE_ME"              # printed by: npx wrangler d1 create whats-for-dinner-db
+
+# Secrets (set with `npx wrangler secret put NAME`, typed at the prompt, never in this file):
+#   APP_PIN            PIN the app asks for before saving (letters/numbers, case-sensitive)
+#   VAPID_PUBLIC_KEY   from gen-vapid.mjs (also goes in js/config.js, it's public)
+#   VAPID_PRIVATE_KEY  from gen-vapid.mjs (secret)
+#   ANTHROPIC_API_KEY  optional: reads recipes from TikTok captions, pasted text and odd websites

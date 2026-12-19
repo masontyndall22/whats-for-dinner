@@ -1,0 +1,22 @@
+# SHELL FILES: identical in every app made from app-template. Improve them in the template, then
+# pull them into apps with: bash scripts/pull-shell.sh
+# Everything NOT listed here belongs to the app and is never overwritten by the script.
+# Mixed files (index.html, styles.css, sw.js, js/app.js) are compared by hand; see TEMPLATE.md.
+js/dom.js
+js/format.js
+js/api.js
+js/push.js
+js/store.js
+js/nav.js
+js/pages/settings.js
+js/pages/alerts.js
+worker/src/lib.js
+worker/src/push.js
+worker/gen-vapid.mjs
+worker/migrations/README.md
+scripts/make-icons.py
+scripts/pull-shell.sh
+scripts/shell-files.txt
+CLAUDE.md
+TEMPLATE.md
+docs/NEW-APP-PROMPT.md

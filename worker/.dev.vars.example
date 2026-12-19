@@ -1,0 +1,5 @@
+# Local testing only (npx wrangler dev). Copy to .dev.vars (git-ignored) and fill in.
+APP_PIN=1234
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+ANTHROPIC_API_KEY=

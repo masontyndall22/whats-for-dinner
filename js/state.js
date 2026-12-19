@@ -1,0 +1,341 @@
+// APP FILE: recipes, this week's meals, swipes, and grocery ticks.
+// The only place app data changes. Pages read with get() and react with subscribe() from store.js.
+//
+// recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, image, addedBy, date,
+//            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
+// plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
+import { call, hasApi, fetchSnapshot } from './api.js';
+import { get, set, read, store, readJson, storeJson, requirePin } from './store.js';
+import { API_BASE } from './config.js';
+import { keyOf, localDate, norm } from './format.js';
+import { buildList, splitText } from './grocery.js';
+import { settle, viewFor, rollover, SUPER_PER_WEEK, DEFAULT_LIMIT, DECK_SIZE } from './match.js';
+
+const CACHE = 'cache';     // last data from the API, so the app opens offline
+const PREVIEW = 'preview'; // preview mode only (no API_BASE): everything saved on this phone
+const PENDING = 'pending'; // grocery ticks made without signal, sent when it returns
+
+set({
+  recipes: [], plan: [], checks: [], extras: [], updated: null, loading: true, error: null,
+  viewing: Number(read('viewing')) || null, // recipe open on the recipe page
+  swipe: { limit: DEFAULT_LIMIT, week: 1, deck: [], more: 0, mine: {}, backups: [], together: [], allDone: false }, // see js/match.js, viewFor
+  draft: null,                              // what the Add form starts from: a recipe being edited or an import
+});
+
+// ---------- Load ----------
+
+let pending = readJson(PENDING) || {}; // { key: true|false }
+let writes = 0;                        // a refresh that started before a save must not undo it on screen
+
+const withPending = (checks) => {
+  const s = new Set(checks);
+  for (const [key, on] of Object.entries(pending)) { if (on) s.add(key); else s.delete(key); }
+  return [...s];
+};
+
+// Preview mode: a pretend partner (data.json, "partner") votes the moment you do, so matches can be tried on one phone.
+let partner = {};
+let preview = { votes: [], limit: DEFAULT_LIMIT, week: 1, cards: DECK_SIZE };
+
+let pendingVotes = {}; // swipes on their way to the server, so a reply to an earlier one doesn't undo them
+
+function apply(snap) {
+  const data = {
+    recipes: snap?.recipes || [], plan: snap?.plan || [], checks: snap?.checks || [], extras: snap?.extras || [], updated: snap?.updated || null,
+    swipe: snap?.swipe || previewSwipe(snap),
+  };
+  if (hasApi()) storeJson(CACHE, data);
+  set({ ...data, checks: withPending(data.checks), swipe: { ...data.swipe, mine: { ...data.swipe.mine, ...pendingVotes } }, loading: false, error: null });
+}
+
+export async function load() {
+  if (!get().recipes.length) {
+    const cached = hasApi() ? readJson(CACHE) : null;
+    if (cached) apply(cached);
+  }
+  const started = writes;
+  try {
+    if (hasApi()) {
+      await flush();
+      const snap = await call('GET', `/api/kitchen?me=${encodeURIComponent(get().name)}`);
+      if (started === writes) apply(snap);
+    } else {
+      const sample = await fetchSnapshot();
+      const saved = readJson(PREVIEW);
+      partner = sample.partner || {};
+      const from = saved || sample;
+      preview = { votes: from.votes || [], limit: from.limit || sample.limit || DEFAULT_LIMIT, week: from.week || 1, cards: from.cards || DECK_SIZE };
+      apply(saved || sample);
+    }
+  } catch (e) {
+    set({ loading: false, error: e.message });
+  }
+}
+
+// Every write goes through here. change(data) is what it does in preview mode.
+async function write(method, path, body, change, before) {
+  writes += 1;
+  if (!hasApi()) {
+    const { recipes, plan, checks, extras } = get();
+    const now = { recipes, plan, checks, extras, ...preview };
+    const next = { ...now, updated: new Date().toISOString(), ...change(now) };
+    preview = { votes: next.votes, limit: next.limit, week: next.week, cards: next.cards };
+    storeJson(PREVIEW, next);
+    apply(next);
+    return next;
+  }
+  const { name, push } = get();
+  const res = await call(method, path, { ...body, pin: requirePin(), addedBy: name, endpoint: push.endpoint });
+  writes += 1;
+  before?.(); // last thing before the reply goes on screen
+  apply(res);
+  return res;
+}
+
+// ---------- Recipes ----------
+
+export const recipeById = (id) => get().recipes.find((r) => r.id === id) || null;
+export const findByTitle = (title, exceptId) => get().recipes.find((r) => keyOf(r.title) === keyOf(title) && r.id !== exceptId) || null;
+export const photoUrl = (r) => (r.image?.startsWith('/api/') ? API_BASE.replace(/\/+$/, '') + r.image : r.image || '');
+
+export function view(id) { store('viewing', String(id)); set({ viewing: id }); }
+export function startEdit(id) { const r = recipeById(id); if (r) set({ draft: { ...r } }); }
+export function setDraft(draft) { set({ draft }); }
+
+// entry: the form's fields. entry.image is undefined (keep), '' (remove) or a JPEG data URL. Returns the id.
+export async function saveRecipe(entry, id) {
+  const clash = findByTitle(entry.title, id);
+  if (clash) throw new Error(`“${clash.title}” is already in the recipe box.`);
+  const newId = id || Date.now();
+  const res = await write(id ? 'PUT' : 'POST', id ? `/api/recipes/${id}` : '/api/recipes', entry, ({ recipes }) => {
+    const old = recipes.find((r) => r.id === id);
+    const r = { ...old, ...entry, id: newId, image: entry.image ?? old?.image ?? '', date: old?.date || localDate(), addedBy: old?.addedBy ?? get().name };
+    return { recipes: old ? recipes.map((x) => (x.id === id ? r : x)) : [...recipes, r] };
+  });
+  set({ draft: null });
+  return res.savedId || newId;
+}
+
+export const deleteRecipe = (id) => write('DELETE', `/api/recipes/${id}`, {}, ({ recipes, plan }) => ({
+  recipes: recipes.filter((r) => r.id !== id), plan: plan.filter((p) => p.recipeId !== id),
+})).then(() => set({ draft: null }));
+
+// ---------- Import ----------
+
+export const findLink = (text) => String(text || '').match(/https?:\/\/[^\s<>"']+/i)?.[0] || '';
+
+// input: a link, or a recipe's text. Returns { draft, notice }; the caller shows it in the form.
+export async function importRecipe(input) {
+  const raw = String(input || '').trim();
+  const link = findLink(raw);
+  const isLink = link && raw.length - link.length < 120; // a share message around a link is still a link
+  if (!raw) throw new Error('Paste a link or a recipe first.');
+  if (!hasApi()) {
+    if (isLink) throw new Error('Links work once the server is set up. For now, paste the recipe’s text.');
+    return { draft: fromText(raw, {}), notice: '' };
+  }
+  const { draft, text, notice } = await call('POST', '/api/import', { pin: requirePin(), ...(isLink ? { url: link } : { text: raw }) });
+  const filled = text ? fromText(text, draft) : draft;
+  if (draft.imageUrl) filled.image = await fetchPhoto(draft.imageUrl).catch(() => '');
+  const found = !draft.ingredients.length && filled.ingredients.length;
+  return { draft: filled, notice: found && isLink ? 'Read from the caption. Check the amounts against the video.' : notice };
+}
+
+function fromText(text, base) {
+  const t = splitText(text);
+  if (!t.ingredients.length && !base.sourceUrl) throw new Error('No ingredients found in that text. Put each ingredient on its own line and try again.');
+  return { ...base, title: base.title || t.title, ingredients: t.ingredients, steps: t.steps };
+}
+
+// ---------- Photos ----------
+// Shrunk on the phone (about 100 KB) so they load fast and fit in the database.
+
+export async function shrinkPhoto(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale);
+    c.height = Math.round(img.naturalHeight * scale);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.78);
+  } catch { throw new Error('That photo couldn’t be opened. Try a different one.'); } finally { URL.revokeObjectURL(url); }
+}
+
+async function fetchPhoto(url) {
+  const res = await fetch(`${API_BASE.replace(/\/+$/, '')}/api/import/image`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: requirePin(), url }),
+  });
+  if (!res.ok) throw new Error('No photo');
+  return shrinkPhoto(await res.blob());
+}
+
+// ---------- This week ----------
+
+export const planned = (recipeId) => get().plan.find((p) => p.recipeId === recipeId) || null;
+// Tonight's dinner if there is one, else the next planned day, else the first any-day meal.
+export function nextMeal(today = new Date().getDay()) {
+  const away = (p) => (p.day == null ? 7 : (p.day - today + 7) % 7);
+  const meal = [...get().plan].filter((p) => recipeById(p.recipeId)).sort((a, b) => away(a) - away(b) || a.id - b.id)[0];
+  if (!meal) return null;
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const when = meal.day == null ? 'On the menu' : away(meal) === 0 ? 'Tonight' : away(meal) === 1 ? 'Tomorrow' : days[meal.day];
+  return { recipe: recipeById(meal.recipeId), when };
+}
+export const factorOf = (meal, recipe) => (meal?.servings && recipe?.servings ? meal.servings / recipe.servings : 1);
+
+export const addToWeek = (recipeId) => write('POST', '/api/plan', { recipeId }, ({ plan }) => ({
+  plan: plan.some((p) => p.recipeId === recipeId) ? plan : [...plan, { id: Date.now(), recipeId, day: null, servings: recipeById(recipeId)?.servings || null, via: '' }],
+}));
+// Returns the title of the backup that moved up into the free spot, if one did.
+export async function removeFromWeek(id) {
+  const before = new Set(get().plan.map((p) => p.recipeId));
+  const gone = get().plan.find((p) => p.id === id)?.recipeId;
+  await write('DELETE', `/api/plan/${id}`, {}, (d) => settled({
+    ...d, plan: d.plan.filter((p) => p.id !== id), votes: d.votes.map((v) => (v.recipeId === gone ? { ...v, vote: 0 } : v)),
+  }));
+  return recipeById(get().plan.find((p) => !before.has(p.recipeId))?.recipeId)?.title || '';
+}
+export function changeMeal(id, patch) {
+  const meal = get().plan.find((p) => p.id === id);
+  if (!meal) return Promise.resolve();
+  const next = { day: meal.day, servings: meal.servings, ...patch };
+  set({ plan: get().plan.map((p) => (p.id === id ? { ...p, ...next } : p)) }); // show it straight away
+  return write('PUT', `/api/plan/${id}`, next, ({ plan }) => ({ plan }));
+}
+export async function startNewWeek() {
+  await write('POST', '/api/plan/clear', {}, ({ checks, extras, recipes, plan, votes, limit, week }) => ({
+    ...newWeek({ recipes, plan, votes, limit, week }), votes: [], cards: DECK_SIZE, plan: [], checks: [], extras: extras.filter((e) => !checks.includes(`extra:${e.id}`)),
+  }));
+  pending = {}; storeJson(PENDING, null);
+}
+
+function newWeek(d) {
+  const next = rollover(d);
+  return { week: next.week, recipes: d.recipes.map((r) => ({ ...r, ...next.recipes.find((n) => n.id === r.id) })) };
+}
+
+// ---------- Ratings ----------
+
+export const myKey = () => (hasApi() ? keyOf(get().name) : 'me');
+export const myRating = (r) => (r.ratings || []).find((x) => x.who === myKey()) || { stars: null, cleanup: null };
+// Last week's dinners this person hasn't rated.
+export const toRate = () => get().recipes.filter((r) => r.lastWeek && r.lastWeek === get().swipe.week - 1 && !myRating(r).stars);
+
+export function rate(id, patch) {
+  const r = recipeById(id);
+  if (!r) return Promise.resolve();
+  const mine = { stars: myRating(r).stars, cleanup: myRating(r).cleanup, ...patch };
+  const withMine = (x) => (x.id !== id ? x : { ...x, ratings: [...(x.ratings || []).filter((y) => y.who !== myKey()), ...(mine.stars || mine.cleanup ? [{ who: myKey(), name: get().name || 'You', ...mine }] : [])] });
+  set({ recipes: get().recipes.map(withMine) }); // show it straight away
+  return write('POST', `/api/recipes/${id}/rating`, mine, ({ recipes }) => ({ recipes }));
+}
+
+// ---------- Swipe ----------
+
+// Cards this person still has to swipe. Both phones get the same deck in the same order.
+export function deck() {
+  const { plan, swipe } = get();
+  return swipe.deck.filter((id) => swipe.mine[id] == null && !plan.some((p) => p.recipeId === id)).map(recipeById).filter(Boolean);
+}
+export const showMore = () => write('POST', '/api/swipe/more', {}, (d) => ({ cards: d.cards + DECK_SIZE }));
+export const superLeft = () => SUPER_PER_WEEK - Object.values(get().swipe.mine).filter((v) => v === 2).length;
+
+// vote: 0 no, 1 yes, 2 super like, null undo. Shows at once; returns { recipeId, added, bumped } on a match, else null.
+let lastVote = Promise.resolve();
+export function swipe(recipeId, vote) {
+  pendingVotes[recipeId] = vote;
+  writes += 1;
+  set({ swipe: { ...get().swipe, mine: { ...get().swipe.mine, [recipeId]: vote } } });
+  const send = async () => {
+    try {
+      const done = () => { if (pendingVotes[recipeId] === vote) delete pendingVotes[recipeId]; };
+      let match = null;
+      const res = await write('POST', '/api/swipe', { recipeId, vote }, (d) => {
+        done();
+        const at = new Date().toISOString();
+        const votes = d.votes.filter((v) => v.recipeId !== recipeId);
+        if (vote != null) votes.push({ recipeId, voter: 'me', vote, at }, { recipeId, voter: 'partner', vote: partner[recipeId] || 0, at });
+        const next = settled({ ...d, votes });
+        if (vote && partner[recipeId]) {
+          match = { recipeId, added: next.plan.some((p) => p.recipeId === recipeId), bumped: next.bumped.find(([a]) => a === recipeId)?.[1] || null };
+        }
+        return next;
+      }, done);
+      return hasApi() ? res.match : match;
+    } catch (e) {
+      delete pendingVotes[recipeId];
+      await load();
+      throw e;
+    }
+  };
+  lastVote = lastVote.catch(() => {}).then(send); // one at a time, in order
+  return lastVote;
+}
+
+export function setLimit(limit) {
+  const n = Math.max(1, Math.min(14, limit));
+  set({ swipe: { ...get().swipe, limit: n } });
+  return write('POST', '/api/swipe/limit', { limit: n }, (d) => settled({ ...d, limit: n }));
+}
+
+const previewSwipe = (snap) => viewFor({ recipes: snap?.recipes || [], plan: snap?.plan || [], ...preview, me: 'me' });
+function settled(d) {
+  const { add, drop, bumped } = settle(d);
+  const plan = d.plan.filter((p) => !drop.includes(p.id));
+  add.forEach((id, i) => plan.push({ id: Date.now() + i, recipeId: id, day: null, servings: recipeById(id)?.servings || null, via: 'match' }));
+  return { ...d, plan, bumped };
+}
+
+// ---------- Groceries ----------
+
+export function groceries() {
+  const meals = get().plan.map((p) => {
+    const r = recipeById(p.recipeId);
+    return r && { title: r.title, ingredients: r.ingredients, factor: factorOf(p, r) };
+  }).filter(Boolean);
+  return buildList(meals);
+}
+
+// Ticks show at once and are kept if there's no signal in the store; load() sends them later.
+export async function tick(key, on) {
+  if (!hasApi()) return write('', '', {}, ({ checks }) => ({ checks: on ? [...new Set([...checks, key])] : checks.filter((c) => c !== key) }));
+  requirePin();
+  pending[key] = on;
+  storeJson(PENDING, pending);
+  writes += 1;
+  set({ checks: withPending(get().checks) });
+  return flush();
+}
+
+let flushing = null;
+function flush() {
+  flushing ||= (async () => {
+    try {
+      for (let keys = Object.keys(pending); keys.length; keys = Object.keys(pending)) {
+        const key = keys[0];
+        const on = pending[key];
+        await call('POST', '/api/groceries/check', { key, on, pin: requirePin() });
+        if (pending[key] === on) delete pending[key];
+        storeJson(PENDING, pending);
+      }
+    } catch (e) {
+      if (e.status === 401 || e.needsPin) { pending = {}; storeJson(PENDING, null); throw e; }
+      if (e.status) throw e; // no status = no signal: keep the ticks for later
+    } finally { flushing = null; }
+  })();
+  return flushing;
+}
+
+export const addExtra = (title) => write('POST', '/api/groceries/extras', { title: norm(title) }, ({ extras }) => ({
+  extras: [...extras, { id: Date.now(), title: norm(title), addedBy: get().name }],
+}));
+export const removeExtra = (id) => write('DELETE', `/api/groceries/extras/${id}`, {}, ({ extras, checks }) => ({
+  extras: extras.filter((e) => e.id !== id), checks: checks.filter((c) => c !== `extra:${id}`),
+}));

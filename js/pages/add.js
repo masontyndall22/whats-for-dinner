@@ -1,0 +1,117 @@
+// APP FILE: import a recipe from a link or pasted text, then check it over and save. Also edits one.
+import { $, toast } from '../dom.js';
+import { get, subscribe } from '../store.js';
+import { importRecipe, saveRecipe, deleteRecipe, setDraft, view, shrinkPhoto, findLink } from '../state.js';
+import { norm } from '../format.js';
+import { confirmTap, run } from '../ui.js';
+import { go } from '../nav.js';
+import { showPinField } from './settings.js';
+
+let image; // undefined = leave as it is, '' = none, data URL = new photo
+
+function msg(name, text, kind = '') {
+  $(name).textContent = text;
+  $(name).className = `form-msg${kind ? ` is-${kind}` : ''}`;
+}
+const linesOf = (name) => $(name).value.split(/\n/).map(norm).filter(Boolean);
+
+function showPhoto(src) {
+  $('photo-preview').hidden = !src;
+  $('photo-remove').hidden = !src;
+  $('photo-label').textContent = src ? 'Change photo' : 'Add a photo';
+  if (src) $('photo-preview').src = src; else $('photo-preview').removeAttribute('src');
+}
+
+function fill(draft) {
+  const d = draft || {};
+  $('form-title').textContent = d.id ? 'Edit recipe' : 'Add a recipe';
+  $('import-card').hidden = Boolean(d.id);
+  $('delete').hidden = !d.id;
+  $('title').value = d.title || '';
+  $('source-url').value = d.sourceUrl || '';
+  $('servings').value = d.servings || '';
+  $('minutes').value = d.minutes || '';
+  $('ingredients').value = (d.ingredients || []).join('\n');
+  $('steps').value = (d.steps || []).join('\n');
+  $('note').value = d.note || '';
+  image = d.id ? undefined : d.image || '';
+  showPhoto(d.id && d.image ? d.photoSrc || d.image : d.image);
+  msg('form-msg', '');
+}
+
+async function onImport(text) {
+  const btn = $('import-go');
+  btn.disabled = true;
+  msg('import-msg', 'Getting the recipe…');
+  try {
+    const { draft, notice } = await importRecipe(text);
+    setDraft(draft);
+    $('import-text').value = '';
+    msg('import-msg', notice || 'Got it. Check it over, then save.', notice ? '' : 'ok');
+    $('recipe-form').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  } catch (err) {
+    msg('import-msg', err.message, 'error');
+    if (err.needsPin || err.status === 401) showPinField();
+  } finally { btn.disabled = false; }
+}
+
+// One tap: read the copied link and import it. iPhone shows its own small "Paste" bubble first.
+async function onPaste() {
+  let text = '';
+  try { text = await navigator.clipboard.readText(); } catch { /* not allowed: use the box */ }
+  if (!text.trim()) { msg('import-msg', 'Press and hold in the box above, then choose Paste.'); $('import-text').focus(); return; }
+  $('import-text').value = text;
+  onImport(text);
+}
+
+async function onSubmit(e) {
+  e.preventDefault();
+  const entry = {
+    title: norm($('title').value), sourceUrl: norm($('source-url').value), note: norm($('note').value),
+    servings: Number($('servings').value) || null, minutes: Number($('minutes').value) || null,
+    ingredients: linesOf('ingredients'), steps: linesOf('steps'), ...(image === undefined ? {} : { image }),
+  };
+  if (!entry.title) { msg('form-msg', 'Give the recipe a name first.', 'error'); $('title').focus(); return; }
+  const btn = $('submit');
+  btn.disabled = true;
+  msg('form-msg', 'Saving…');
+  try {
+    const id = await saveRecipe(entry, get().draft?.id);
+    toast('Recipe saved');
+    msg('import-msg', '');
+    view(id);
+    go('recipe');
+  } catch (err) {
+    msg('form-msg', err.message, 'error');
+    if (err.needsPin || err.status === 401) showPinField();
+  } finally { btn.disabled = false; }
+}
+
+export function initAdd(photoUrl) {
+  $('recipe-form').addEventListener('submit', onSubmit);
+  $('import-form').addEventListener('submit', (e) => { e.preventDefault(); onImport($('import-text').value); });
+  $('import-paste').addEventListener('click', onPaste);
+  $('add-back').addEventListener('click', () => { const id = get().draft?.id; setDraft(null); msg('import-msg', ''); go(id ? 'recipe' : 'recipes'); });
+  $('photo-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try { image = await shrinkPhoto(file); showPhoto(image); } catch (err) { msg('form-msg', err.message, 'error'); }
+  });
+  $('photo-remove').addEventListener('click', () => { image = ''; showPhoto(''); });
+  confirmTap($('delete'), 'Delete recipe', 'Tap again to delete', async () => {
+    const id = get().draft?.id;
+    if (id && await run($('delete'), () => deleteRecipe(id), 'Recipe deleted')) go('recipes');
+  });
+  subscribe((s, patch) => { if ('draft' in patch) fill(s.draft && { ...s.draft, photoSrc: photoUrl(s.draft) }); });
+  fill(null);
+
+  // Android: sharing a page or TikTok to the installed app opens it with ?text= or ?url=.
+  const shared = new URLSearchParams(location.search);
+  const link = findLink(`${shared.get('url') || ''} ${shared.get('text') || ''}`);
+  if (link) {
+    history.replaceState(null, '', `${location.pathname}#add`);
+    $('import-text').value = link;
+    setTimeout(() => onImport(link), 0);
+  }
+}
