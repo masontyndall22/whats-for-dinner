@@ -13,7 +13,7 @@ export const STORAGE_PREFIX = 'whats-for-dinner';
 
 // Cloudflare Worker URL, e.g. 'https://whats-for-dinner-api.<your-subdomain>.workers.dev'.
 // Leave '' for PREVIEW MODE: the app reads data.json and saves only on this device.
-export const API_BASE = '';
+export const API_BASE = 'https://whats-for-dinner-api.caffiend.workers.dev';
 
 // VAPID public key from `node worker/gen-vapid.mjs`. Public by design; the private half lives only
 // in the Worker as a secret. Leave '' until the Worker is set up (notifications stay hidden).
