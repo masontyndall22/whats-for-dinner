@@ -34,6 +34,8 @@ body {
 body[data-route="recipe"] { padding-bottom: calc(var(--tabbar-h) + var(--tab-pad) + 96px); }
 [hidden] { display: none !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* Opened from the Home Screen: scrolling only, no pinch or double-tap zoom. js/app.js has the other half. */
+@media (display-mode: standalone) { html { touch-action: pan-x pan-y; } }
 button { cursor: pointer; }
 a { color: var(--accent); }
 ul, ol { list-style: none; margin: 0; padding: 0; }
