@@ -95,7 +95,7 @@
           <p class="form-msg" data-el="import-msg" role="status"></p>
         </form>
       </div>
-      <form class="card form" data-el="recipe-form" novalidate>
+      <form class="form recipe-form" data-el="recipe-form" novalidate>
         <div class="photo-field">
           <img data-el="photo-preview" alt="Recipe photo" hidden>
           <label class="btn-ghost"><span data-el="photo-label">Add a photo</span><input type="file" accept="image/*" data-el="photo-file"></label>
@@ -106,8 +106,18 @@
           <label class="field"><span>Serves</span><input data-el="servings" type="number" inputmode="numeric" min="1" max="100"></label>
           <label class="field"><span>Minutes</span><input data-el="minutes" type="number" inputmode="numeric" min="1" max="2880"></label>
         </div>
-        <label class="field"><span>Ingredients <em>(one per line)</em></span><textarea data-el="ingredients" rows="8" placeholder="1 lb ground beef&#10;2 cloves garlic, minced"></textarea></label>
-        <label class="field"><span>Steps <em>(one per line)</em></span><textarea data-el="steps" rows="6"></textarea></label>
+        <div class="field" role="group" aria-label="Ingredients">
+          <div class="field-head"><span>Ingredients</span><button type="button" class="btn-link" data-el="ingredients-view">Type as text</button></div>
+          <textarea data-el="ingredients" rows="8" aria-label="Ingredients, one per line" placeholder="One per line:&#10;1 lb ground beef&#10;2 cloves garlic, minced" hidden></textarea>
+          <ul class="line-list" data-el="ingredients-rows"></ul>
+          <button type="button" class="line-more" data-el="ingredients-more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add ingredient</button>
+        </div>
+        <div class="field" role="group" aria-label="Steps">
+          <div class="field-head"><span>Steps</span><button type="button" class="btn-link" data-el="steps-view">Type as text</button></div>
+          <textarea data-el="steps" rows="8" aria-label="Steps, one per line" placeholder="One per line" hidden></textarea>
+          <ul class="line-list" data-el="steps-rows"></ul>
+          <button type="button" class="line-more" data-el="steps-more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add step</button>
+        </div>
         <label class="field"><span>Note <em>(optional)</em></span><input data-el="note" maxlength="500" autocomplete="off" placeholder="Go easy on the chili flakes"></label>
         <label class="field"><span>Link <em>(optional)</em></span><input data-el="source-url" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off"></label>
         <p class="form-msg" data-el="form-msg" role="status"></p>

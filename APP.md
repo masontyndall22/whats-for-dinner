@@ -91,6 +91,8 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-19: the full logo is on the PIN and loading screens; the fork alone marks empty Recipes, empty Groceries and a finished week. The fork is drawn once, as `#fork` in `index.html`.
 
+- 2026-12-19: ingredients and steps are typed one box at a time (Next on the keyboard opens another), with a "Type as text" switch to the old one-per-line view. Each phone remembers its choice. See `js/lines.js`.
+
 ## Database migrations run
 
 - 0002_groups.sql: run it before deploying app v6.

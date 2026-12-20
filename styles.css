@@ -144,6 +144,20 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em
 .photo-field input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .photo-field label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Add a recipe: straight on the page, with a box for each ingredient and step */
+.recipe-form { gap: 20px; margin-top: 24px; }
+.recipe-form :is(input, textarea) { background: var(--bg-2); border-color: transparent; }
+.field-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: -4px; }
+.field-head span { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.field-head .btn-link { color: var(--muted); font-size: 15px; }
+.line-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.line-list li { display: flex; align-items: flex-start; }
+.line-list textarea { flex: 1; min-width: 0; overflow: hidden; resize: none; }
+.line-list .meal-x { margin: 2px -12px 0 0; }
+.line-number { flex: none; width: 26px; padding-top: 11px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.line-more { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 500; }
+.line-more svg { width: 18px; height: 18px; stroke-width: 2; }
+
 /* Buttons */
 .btn-primary, .btn-ghost, .btn-danger, .btn-white {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 20px;
