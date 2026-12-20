@@ -1,8 +1,8 @@
 // APP FILE: the Recipes tab. Tap a photo to open a recipe, tap + to put it on this week's menu.
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { view, planned, nextMeal, addToWeek, removeFromWeek, setDraft } from '../state.js';
-import { photo, run, offMessage, facts, lockedNote } from '../ui.js';
+import { view, planned, nextMeal, addToWeek, removeFromWeek } from '../state.js';
+import { photo, run, offMessage, facts, fork, lockedNote } from '../ui.js';
 import { keyOf } from '../format.js';
 import { summary } from '../match.js';
 import { go } from '../nav.js';
@@ -10,18 +10,16 @@ import { go } from '../nav.js';
 let query = '';
 let easyOnly = false;
 
-// The next dinner on the menu, big, across the top.
+// The next dinner on the menu. Out of the way while searching.
 function renderNext() {
   const box = clear($('next-up'));
-  const next = nextMeal();
+  const next = query.trim() || easyOnly ? null : nextMeal();
   box.hidden = !next;
-  document.body.classList.toggle('has-hero', Boolean(next));
   if (!next) return;
   const { recipe, when } = next;
-  box.append(h('div', { class: 'hero-wrap' }, photo(recipe, 'hero', true),
-    h('div', { class: 'hero-text' },
-      h('div', {}, h('p', { text: [when, facts(recipe)].filter(Boolean).join(', ') }), h('h2', { text: recipe.title })),
-      h('button', { type: 'button', class: 'btn-white', 'aria-label': `Cook ${recipe.title}`, onclick: () => { view(recipe.id); go('recipe'); } }, 'Cook'))));
+  box.append(photo(recipe, 'thumb', true),
+    h('div', {}, h('p', { text: when }), h('h2', { text: recipe.title })),
+    h('button', { type: 'button', class: 'btn-white', 'aria-label': `Cook ${recipe.title}`, onclick: () => { view(recipe.id); go('recipe'); } }, 'Cook'));
 }
 
 function card(r) {
@@ -39,9 +37,8 @@ function card(r) {
 }
 
 function render() {
-  const { recipes, plan, loading, error, locked } = get();
-  $('recipes-sub').textContent = locked ? '' : error ? error : loading && !recipes.length ? 'Loading…'
-    : recipes.length ? `${recipes.length} saved, ${plan.length} this week` : '';
+  const { recipes, loading, error, locked } = get();
+  $('recipes-sub').textContent = locked ? '' : error ? error : loading && !recipes.length ? 'Loading…' : '';
   renderNext();
   const q = keyOf(query);
   const easy = (r) => summary(r.ratings).cleanup === 1;
@@ -52,7 +49,7 @@ function render() {
   const list = clear($('recipe-list'));
   if (locked) { list.append(lockedNote('li')); return; }
   if (!shown.length && !loading) {
-    list.append(h('li', { class: 'empty', text: q ? `No recipe has “${query.trim()}” in it.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap Add recipe and paste a link to your favorite dinner.' }));
+    list.append(h('li', { class: 'empty' }, recipes.length ? null : fork(), h('p', { text: q ? `No recipe has “${query.trim()}” in it.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap + at the top and paste a link to your favorite dinner.' })));
   }
   list.append(...shown.map(card));
 }
@@ -60,7 +57,6 @@ function render() {
 export function initRecipes() {
   $('search').addEventListener('input', (e) => { query = e.target.value; render(); });
   $('easy-only').addEventListener('click', () => { easyOnly = !easyOnly; render(); });
-  $('add-open').addEventListener('click', () => { setDraft(null); go('add'); });
   subscribe((s, patch) => { if (['recipes', 'plan', 'loading', 'error', 'locked'].some((k) => k in patch)) render(); });
   render();
 }

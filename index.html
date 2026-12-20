@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Dinner">
   <title>What’s For Dinner</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="icon" href="icons/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,13 +17,19 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- The fork from the logo, drawn once. Use it with <svg class="fork" viewBox="0 0 145 240"><use href="#fork"/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fork" viewBox="0 0 145 240"><path d="M0.00 6.90A6.90 6.90 0 0 1 6.90 0.00L8.59 0.00A6.90 6.90 0 0 1 15.47 6.39L22.17 97.46A4.90 4.90 0 0 0 27.05 102.00L27.78 102.00A4.90 4.90 0 0 0 32.67 97.28L36.01 6.65A6.90 6.90 0 0 1 42.90 0.00L44.60 0.00A6.90 6.90 0 0 1 51.49 6.65L54.83 97.28A4.90 4.90 0 0 0 59.72 102.00L60.28 102.00A4.90 4.90 0 0 0 65.17 97.28L68.51 6.65A6.90 6.90 0 0 1 75.40 0.00L77.10 0.00A6.90 6.90 0 0 1 83.99 6.65L87.33 97.28A4.90 4.90 0 0 0 92.22 102.00L92.95 102.00A4.90 4.90 0 0 0 97.83 97.46L104.53 6.39A6.90 6.90 0 0 1 111.41 0.00L113.10 0.00A6.90 6.90 0 0 1 120.00 6.90L120.00 119.00A3.00 3.00 0 0 0 123.00 122.00L138.00 122.00A7.00 7.00 0 0 1 145.00 129.00L145.00 154.00A7.00 7.00 0 0 1 138.00 161.00L123.00 161.00A3.00 3.00 0 0 0 120.00 164.00L120.00 233.00A7.00 7.00 0 0 1 113.00 240.00L85.00 240.00A7.00 7.00 0 0 1 78.00 233.00L78.00 173.00A12.00 12.00 0 0 0 66.00 161.00L42.00 161.00A42.00 42.00 0 0 1 0.00 119.00Z"/></symbol></svg>
   <div class="demo-bar" data-el="demo-bar" hidden>
     <span>Demo, with sample recipes</span>
     <button type="button" data-el="demo-leave">Leave demo</button>
   </div>
   <header class="topbar">
-    <div class="brandmark" data-el="app-name">What’s For Dinner</div>
+    <h1>
+      <span class="wordmark" data-el="wordmark"><span class="sr-only">What’s For Dinner</span><span aria-hidden="true">What’s</span><svg class="fork" viewBox="0 0 145 240" aria-hidden="true"><use href="#fork"/></svg><span aria-hidden="true">Dinner</span></span>
+      <span data-el="page-title" hidden></span>
+    </h1>
     <div class="topbar-right">
+      <button type="button" class="bell" data-el="add-open" aria-label="Add a recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" class="bell" data-el="bell" aria-label="Settings and notifications" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
       </button>
@@ -31,9 +37,10 @@
   </header>
 
   <main>
+    <div class="splash" data-el="splash" role="status" hidden><img class="logo" src="brand/logo.svg" width="691" height="336" alt="What’s For Dinner"><p class="sr-only">Loading</p></div>
+
     <!-- RECIPES -->
     <section class="page" data-page="recipes">
-      <div data-el="next-up" hidden></div>
       <div class="alert-banner" data-el="alert-banner" hidden>
         <p data-el="alert-banner-text">Get a notification when something new is added.</p>
         <div class="alert-banner-actions">
@@ -41,29 +48,27 @@
           <button type="button" class="btn-link" data-el="alert-banner-dismiss">Not now</button>
         </div>
       </div>
-      <div class="page-head with-action">
-        <div><h1 class="is-section">All recipes</h1><p class="sub" data-el="recipes-sub">Loading…</p></div>
-        <button type="button" class="btn-add" data-el="add-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add recipe</button>
-      </div>
+      <p class="sub" data-el="recipes-sub">Loading…</p>
       <div class="toolbar">
-        <input type="search" class="search" data-el="search" placeholder="Search by name or ingredient" aria-label="Search recipes" autocomplete="off">
+        <input type="search" class="search" data-el="search" placeholder="Search recipes" aria-label="Search by name or ingredient" autocomplete="off">
+        <button type="button" class="chip" data-el="easy-only" aria-pressed="false" hidden>Easy cleanup</button>
       </div>
-      <button type="button" class="chip" data-el="easy-only" aria-pressed="false" hidden>Easy cleanup</button>
+      <div data-el="next-up" class="next-up" hidden></div>
       <ul data-el="recipe-list" class="recipe-list"></ul>
     </section>
 
-    <!-- SWIPE -->
+    <!-- SWIPE (opened from This week, fills the screen) -->
     <section class="page" data-page="swipe" hidden>
-      <div class="page-head with-action">
-        <div><h1>Swipe</h1><p class="sub" data-el="swipe-sub"></p></div>
-        <div class="stepper" data-el="swipe-limit"></div>
+      <div class="swipe-head">
+        <a href="#week" class="bell" aria-label="Close, back to this week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+        <h1 class="sr-only">Swipe for this week</h1>
+        <div class="slots" data-el="swipe-slots" role="img"></div>
       </div>
       <div data-el="swipe-deck" class="deck"></div>
       <div class="swipe-buttons" data-el="swipe-buttons">
-        <button type="button" data-el="swipe-undo" class="is-small" aria-label="Undo last swipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L5 10l4 4M5 10h9a5 5 0 0 1 0 10h-3"/></svg></button>
         <button type="button" data-el="swipe-no" aria-label="Not this week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <button type="button" data-el="swipe-yes" class="is-yes" aria-label="Sounds good"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
         <button type="button" data-el="swipe-super" class="is-small is-super" aria-label="Super like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.7 20l1.1-6L3.4 9.800l6-.8z"/></svg></button>
+        <button type="button" data-el="swipe-yes" class="is-yes" aria-label="Sounds good"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       </div>
     </section>
 
@@ -113,25 +118,26 @@
 
     <!-- THIS WEEK -->
     <section class="page" data-page="week" hidden>
-      <div class="page-head"><h1>This week</h1><p class="sub" data-el="week-sub"></p></div>
+      <button type="button" class="week-count" data-el="week-count" aria-expanded="false" aria-controls="week-limit"><span data-el="week-sub"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+      <div class="week-limit" id="week-limit" data-el="week-limit" hidden><span>Dinners this week</span><div class="stepper" data-el="week-stepper"></div></div>
       <div class="alert-banner" data-el="rate-last" hidden>
         <p data-el="rate-last-text"></p>
         <button type="button" class="btn-ghost" data-el="rate-last-open">Rate them</button>
       </div>
       <ul data-el="week-list" class="week-list"></ul>
+      <div data-el="week-swipe"></div>
       <div data-el="week-backups" class="backups"></div>
       <div class="week-actions" data-el="week-actions" hidden>
-        <button type="button" class="btn-primary" data-el="week-shop">See the grocery list</button>
-        <button type="button" class="btn-ghost" data-el="week-clear">Start a new week</button>
+        <button type="button" class="btn-quiet" data-el="week-clear">Start a new week</button>
       </div>
     </section>
 
     <!-- GROCERIES -->
     <section class="page" data-page="groceries" hidden>
-      <div class="page-head"><h1>Groceries</h1><p class="sub" data-el="grocery-sub"></p></div>
-      <form class="toolbar" data-el="extra-form">
-        <input class="search" data-el="extra" maxlength="80" placeholder="Add something else" aria-label="Add something else" autocomplete="off" enterkeyhint="done">
-        <button type="submit" class="btn-ghost" data-el="extra-add">Add</button>
+      <p class="sub" data-el="grocery-sub"></p>
+      <form class="add-row" data-el="extra-form">
+        <button type="submit" data-el="extra-add" aria-label="Add to the list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <input data-el="extra" maxlength="80" placeholder="Add something else" aria-label="Add something else" autocomplete="off" enterkeyhint="done">
       </form>
       <div data-el="grocery-list" class="aisles"></div>
     </section>
@@ -141,9 +147,6 @@
     <a href="#recipes" data-tab="recipes">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 4v16"/></svg><span>Recipes</span>
     </a>
-    <a href="#swipe" data-tab="swipe">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h11v15H8zM8 8l-4 1.5 3 9"/></svg><span>Swipe</span>
-    </a>
     <a href="#week" data-tab="week">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg><span>This week</span>
     </a>
@@ -152,7 +155,7 @@
     </a>
   </nav>
   <!-- Pages without a tab of their own. js/nav.js reads its routes from data-tab links. -->
-  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a></nav>
+  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a></nav>
 
   <div class="sheet" data-el="sheet" hidden>
     <div class="sheet-backdrop" data-el="sheet-close-bg"></div>

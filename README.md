@@ -1,3 +1,5 @@
+![What’s For Dinner](brand/logo-on-graphite.png)
+
 # What’s For Dinner
 
 Save recipes from a link, plan the week, and get one combined grocery list. Built from app-template.

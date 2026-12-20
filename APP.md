@@ -35,9 +35,11 @@
 
 ## Tabs
 
-- **Recipes:** search, add to this week with +. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
-- **Swipe:** one recipe at a time. Right = yes, left = no, up = super like. Pick how many dinners the week needs.
-- **This week:** day and servings per meal, Start a new week.
+Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's [fork] Dinner" wordmark), then + (add a recipe) and the bell, on every tab.
+
+- **Recipes:** search, the next dinner, then every recipe; + on a photo adds it to this week. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
+- **This week:** the dinners picked. "…" on a meal opens its day, servings and remove. Tap "2 of 3 dinners picked" to change how many the week needs. Start a new week.
+  - **Swipe** (`#swipe`, no tab): full screen, opened from the "more to pick" card, or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
 - **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored.
 
 ## Demo
@@ -78,10 +80,16 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-19: no Walmart aisle lookup (no official access) and no aisle learning; idea dropped.
 - 2026-12-19: look is "Service" (option B): graphite, photo-led, edge to edge, ice-blue accent, Geist. Sharp and modern, nothing childlike.
+- 2026-12-19: logo is W4D with a four-tine fork as the "4", white with an ice-blue fork on graphite. Files in `brand/`; the app icon is the fork alone, and the browser-tab icon has three tines so it stays clear when tiny.
 - 2026-12-19: no week dates, just one running menu with Start a new week.
 - 2026-12-19: amounts round up to the next kitchen fraction. Units that don't convert are listed side by side.
 - 2026-12-19: dine-out options are a list they add to, not a live nearby search.
 - 2026-12-19: ticks made without signal are kept on the phone and sent later.
+
+- 2026-12-19: three tabs, not four. Swipe is a full-screen page inside This week, and Add sits in the top bar next to the bell.
+- 2026-12-19: Recipes shows the library first, with the next dinner as a small row instead of a big photo.
+
+- 2026-12-19: the full logo is on the PIN and loading screens; the fork alone marks empty Recipes, empty Groceries and a finished week. The fork is drawn once, as `#fork` in `index.html`.
 
 ## Database migrations run
 

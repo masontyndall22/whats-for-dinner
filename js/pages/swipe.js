@@ -1,8 +1,8 @@
-// APP FILE: the Swipe tab. Drag a card or use the buttons: right = yes, left = no, up = super like.
+// APP FILE: the full-screen deck, opened from This week. Drag a card or use the buttons: right = yes, left = no, up = super like.
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { deck, swipe, superLeft, setLimit, recipeById, addToWeek, showMore } from '../state.js';
-import { photo, run, showError, facts as factsText, lockedNote } from '../ui.js';
+import { deck, swipe, superLeft, recipeById, addToWeek, showMore } from '../state.js';
+import { photo, run, showError, facts as factsText, fork, lockedNote } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
 import { showNameField } from './settings.js';
@@ -27,10 +27,18 @@ function card(r, top) {
     facts,
     h('b', { class: 'stamp yes', text: 'Sounds good' }), h('b', { class: 'stamp no', text: 'Not this week' }), h('b', { class: 'stamp super', text: 'Super like' }));
   if (top) {
-    el.append(h('button', { type: 'button', class: 'card-info', 'aria-expanded': 'false', onclick: (e) => flip(facts, e.currentTarget) }, 'Ingredients'));
+    el.append(h('button', { type: 'button', class: 'card-info', 'aria-expanded': 'false', onclick: (e) => flip(facts, e.currentTarget) }, 'Ingredients'),
+      undoButton('card-undo'));
     drag(el);
   }
   return el;
+}
+
+function undoButton(cls, text) {
+  const btn = h('button', { type: 'button', class: cls, 'aria-label': 'Undo last swipe', disabled: !history.length, onclick: undo });
+  if (text) btn.textContent = text;
+  else btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L5 10l4 4M5 10h9a5 5 0 0 1 0 10h-3"/></svg>';
+  return btn;
 }
 
 function flip(facts, btn) {
@@ -114,14 +122,18 @@ function celebrate({ recipeId, added, bumped }) {
   const r = recipeById(recipeId);
   if (!r) return;
   const out = recipeById(bumped)?.title;
+  const { plan, swipe: s } = get();
+  const set = added && !out && plan.length >= s.limit; // this one filled the week
+  const keep = h('button', { type: 'button', class: set ? 'btn-link' : 'btn-primary', onclick: closeMatch }, 'Keep swiping');
+  const week = h('button', { type: 'button', class: set ? 'btn-primary' : 'btn-link', onclick: () => { closeMatch(); go('week'); } }, 'See this week');
+  const first = set ? week : keep;
   lastFocus = document.activeElement;
   clear($('match')).append(photo(r, 'match-photo', true), h('div', { class: 'match-text' },
     h('p', { text: 'You both want this' }), h('h2', { id: 'match-title', text: r.title }),
-    h('p', { class: 'match-note', text: !added ? 'Your week is full, so it’s saved as a backup.' : out ? `It’s on the menu. ${out} is now a backup.` : 'It’s on this week’s menu.' }),
-    h('button', { type: 'button', class: 'btn-primary', 'data-el': 'match-close', onclick: closeMatch }, 'Keep swiping'),
-    h('button', { type: 'button', class: 'btn-link', onclick: () => { closeMatch(); go('week'); } }, 'See this week')));
+    h('p', { class: 'match-note', text: !added ? 'Your week is full, so it’s saved as a backup.' : out ? `It’s on the menu. ${out} is now a backup.` : set ? `That’s ${plural(plan.length, 'dinner')}. Your week is set.` : 'It’s on this week’s menu.' }),
+    first, set ? keep : week));
   $('match').hidden = false;
-  $('match-close').focus({ preventScroll: true });
+  first.focus({ preventScroll: true });
 }
 
 // ---------- Page ----------
@@ -137,30 +149,36 @@ function finished() {
   }
   const set = plan.length >= s.limit;
   const more = s.more > 0 && !set ? h('button', { type: 'button', class: 'btn-primary', onclick: (e) => run(e.currentTarget, showMore) }, 'Show more recipes') : null;
-  return [h('h2', { text: set ? 'Your week is set' : more ? 'That’s this week’s deck' : 'That’s the whole deck' }),
+  return [...(set ? [fork()] : []), h('h2', { text: set ? 'Your week is set' : more ? 'That’s this week’s deck' : 'That’s the whole deck' }),
     h('p', { text: set ? `${plural(plan.length, 'dinner')} on the menu.` : s.allDone ? 'You’ve both finished. Look through more, or pick some by hand.' : 'Matches will come in as the other person swipes.' }),
     ...(more ? [more] : []),
-    h('button', { type: 'button', class: 'btn-ghost', onclick: () => go('week') }, 'See this week')];
+    h('button', { type: 'button', class: 'btn-ghost', onclick: () => go('week') }, 'See this week'),
+    ...(history.length ? [undoButton('btn-link', 'Undo last swipe')] : [])];
+}
+
+// The week across the top: a photo for each dinner picked, a dashed box for each still open.
+function renderSlots(plan, limit, locked) {
+  const box = clear($('swipe-slots'));
+  box.hidden = locked;
+  const label = plan.length >= limit ? `${plural(plan.length, 'dinner')} picked` : `${plan.length} of ${plural(limit, 'dinner')} picked`;
+  box.setAttribute('aria-label', label);
+  const total = Math.max(limit, plan.length);
+  if (total > 5) { box.textContent = label; return; } // too many to show as photos
+  box.append(...plan.map((p) => recipeById(p.recipeId)).filter(Boolean).map((r) => photo(r, 'thumb', true)),
+    ...Array.from({ length: total - plan.length }, () => h('i')));
 }
 
 function render() {
   if (dragging) return;
   const { name, plan, swipe: s, loading, locked } = get();
-  $('swipe-sub').textContent = plan.length >= s.limit ? `${plan.length} picked. New matches become backups.` : `${plan.length} of ${s.limit} picked`;
-  const step = (d) => run(null, () => setLimit(s.limit + d));
-  clear($('swipe-limit')).append(
-    h('button', { type: 'button', 'aria-label': 'Fewer dinners this week', onclick: () => step(-1) }, '−'),
-    h('span', { text: plural(s.limit, 'dinner') }),
-    h('button', { type: 'button', 'aria-label': 'More dinners this week', onclick: () => step(1) }, '+'));
+  renderSlots(plan, s.limit, locked);
 
   const cards = name ? deck() : [];
   const top = cards[0];
-  $('swipe-limit').hidden = locked;
-  $('swipe-buttons').hidden = locked || !name || (!top && !history.length);
+  $('swipe-buttons').hidden = locked || !name || !top;
   for (const b of ['swipe-no', 'swipe-yes']) $(b).disabled = !top;
   $('swipe-super').disabled = !top || superLeft() < 1;
   $('swipe-super').setAttribute('aria-label', superLeft() < 1 ? 'Super like, used this week' : 'Super like');
-  $('swipe-undo').disabled = !history.length;
 
   const box = $('swipe-deck');
   if (top && top.id === shown && box.dataset.next === String(cards[1]?.id)) return; // same cards: keep them still
@@ -181,7 +199,6 @@ export function initSwipe() {
   $('swipe-no').addEventListener('click', () => decide(0));
   $('swipe-yes').addEventListener('click', () => decide(1));
   $('swipe-super').addEventListener('click', () => decide(2));
-  $('swipe-undo').addEventListener('click', undo);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('match').hidden) closeMatch(); });
   subscribe((s, patch) => { if (['recipes', 'plan', 'swipe', 'name', 'loading', 'locked'].some((k) => k in patch)) render(); });
   render();

@@ -59,8 +59,15 @@ export function rateBox(r) {
     }, CLEANUP[n]))));
 }
 
+// The fork from the logo, for empty screens. Decoration only.
+export function fork() {
+  const box = h('span', { class: 'fork-mark', 'aria-hidden': 'true' });
+  box.innerHTML = '<svg class="fork" viewBox="0 0 145 240"><use href="#fork"/></svg>';
+  return box;
+}
+
 // What a page shows instead of its content until there's a working group PIN.
-export const lockedNote = (tag = 'div') => h(tag, { class: 'empty' }, h('p', { text: get().error || 'Enter your group PIN to open your kitchen.' }),
+export const lockedNote = (tag = 'div') => h(tag, { class: 'empty welcome' }, h('img', { class: 'logo', src: 'brand/logo.svg', width: 691, height: 336, alt: 'What’s For Dinner' }), h('p', { text: get().error || 'Enter your group PIN to open your kitchen.' }),
   h('button', { type: 'button', class: 'btn-ghost', onclick: showPinField }, 'Enter group PIN'),
   h('p', { class: 'fine', text: 'Just looking? Use the PIN “demo”.' }));
 

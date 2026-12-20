@@ -2,7 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { groceries, tick, addExtra, removeExtra } from '../state.js';
-import { run, lockedNote } from '../ui.js';
+import { run, fork, lockedNote } from '../ui.js';
 import { norm } from '../format.js';
 
 function row({ key, name, amount, from, extraId }, checks) {
@@ -29,7 +29,7 @@ function render() {
 
   const box = clear($('grocery-list'));
   if (locked) { box.append(lockedNote()); return; }
-  if (!all.length && !loading) box.append(h('p', { class: 'empty', text: 'Add meals to This week and their ingredients show up here, already combined.' }));
+  if (!all.length && !loading) box.append(h('div', { class: 'empty' }, fork(), h('p', { text: 'Add meals to This week and their ingredients show up here, already combined.' })));
   for (const [aisle, list] of groups) {
     box.append(h('section', { class: 'aisle' },
       h('h2', {}, aisle, aisle === 'Pantry staples' ? h('small', { text: 'Check what you have first' }) : null),
