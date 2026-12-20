@@ -20,6 +20,12 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+// Opened from the Home Screen it acts like an app: no pinch or double-tap zoom (styles.css has the other half).
+// In a normal browser tab zooming still works.
+if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
+  document.querySelector('meta[name="viewport"]').content += ', maximum-scale=1, user-scalable=no';
+}
+
 // The top bar names the open page. Recipes, the home tab, shows the wordmark instead.
 const TITLES = { week: 'This week', groceries: 'Groceries' };
 // The header and spacing change with the page, so styles can see which one is open.
