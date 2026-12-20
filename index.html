@@ -51,8 +51,8 @@
       <p class="sub" data-el="recipes-sub">Loading…</p>
       <div class="toolbar">
         <input type="search" class="search" data-el="search" placeholder="Search recipes" aria-label="Search by name or ingredient" autocomplete="off">
-        <button type="button" class="chip" data-el="easy-only" aria-pressed="false" hidden>Easy cleanup</button>
       </div>
+      <div class="filters" data-el="filters" role="group" aria-label="Show only" hidden></div>
       <div data-el="next-up" class="next-up" hidden></div>
       <ul data-el="recipe-list" class="recipe-list"></ul>
     </section>
@@ -117,6 +117,14 @@
           <textarea data-el="steps" rows="8" aria-label="Steps, one per line" placeholder="One per line" hidden></textarea>
           <ul class="line-list" data-el="steps-rows"></ul>
           <button type="button" class="line-more" data-el="steps-more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add step</button>
+        </div>
+        <div class="field" role="group" aria-label="Tags">
+          <span>Tags <em>(optional)</em></span>
+          <div class="tag-list" data-el="tag-list"></div>
+          <div class="tag-new">
+            <input data-el="tag-new" maxlength="24" placeholder="Add your own" aria-label="Add your own tag" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+            <button type="button" class="btn-ghost" data-el="tag-add">Add</button>
+          </div>
         </div>
         <label class="field"><span>Note <em>(optional)</em></span><input data-el="note" maxlength="500" autocomplete="off" placeholder="Go easy on the chili flakes"></label>
         <label class="field"><span>Link <em>(optional)</em></span><input data-el="source-url" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off"></label>

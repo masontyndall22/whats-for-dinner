@@ -12,7 +12,7 @@
 | Entity | Fields | Rules |
 |--------|--------|-------|
 | groups | name, PIN (hash only) | group 1 is the owner's and uses the `APP_PIN` secret; only group 1 can make groups |
-| recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, image, addedBy | title unique; ingredients kept exactly as written |
+| recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], image, addedBy | title unique; ingredients kept exactly as written |
 | plan | recipeId, day (0 = Sunday, null = any), servings | one running week; a recipe is on it once |
 | votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone. `seen` = that person has been shown the match |
 | ratings | recipeId, rater (name), stars 1-5, cleanup 1-3 | one per person per recipe, kept for good; the app shows averages |
@@ -42,6 +42,11 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 - **This week:** the dinners picked. "…" on a meal opens its day, servings and remove. Tap "2 of 3 dinners picked" to change how many the week needs. Start a new week.
   - **Swipe** (`#swipe`, no tab): full screen, opened from the "more to pick" card, or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
 - **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored.
+
+## Tags (js/tags.js)
+
+- Optional, up to 6 per recipe. The form always offers the starters (Blackstone, Crockpot, Air fryer, Instant Pot, Grill, Smoker, One pan), plus any the group has typed. Change the starters in `STARTERS`.
+- Recipes has one row of filters: easy cleanup, then every tag in use. Search finds tags too. They show on the recipe page and swipe cards.
 
 ## Demo
 
@@ -104,3 +109,4 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 0002_groups.sql: run it before deploying app v6.
 - 0003_swipe_invites.sql: run it before deploying app v11.
+- 0004_recipe_tags.sql: run it before deploying app v13.

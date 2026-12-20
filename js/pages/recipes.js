@@ -5,21 +5,38 @@ import { view, planned, nextMeal, addToWeek, removeFromWeek } from '../state.js'
 import { photo, run, offMessage, facts, fork, lockedNote } from '../ui.js';
 import { keyOf } from '../format.js';
 import { summary } from '../match.js';
+import { usedTags, hasTag } from '../tags.js';
 import { go } from '../nav.js';
 
 let query = '';
 let easyOnly = false;
+let tag = ''; // the one tag being shown, or '' for all
 
 // The next dinner on the menu. Out of the way while searching.
 function renderNext() {
   const box = clear($('next-up'));
-  const next = query.trim() || easyOnly ? null : nextMeal();
+  const next = query.trim() || easyOnly || tag ? null : nextMeal();
   box.hidden = !next;
   if (!next) return;
   const { recipe, when } = next;
   box.append(photo(recipe, 'thumb', true),
     h('div', {}, h('p', { text: when }), h('h2', { text: recipe.title })),
     h('button', { type: 'button', class: 'btn-white', 'aria-label': `Cook ${recipe.title}`, onclick: () => { view(recipe.id); go('recipe'); } }, 'Cook'));
+}
+
+// Filters: easy cleanup, then every tag in use. Tap again to clear.
+function renderFilters(recipes, easy) {
+  const tags = usedTags(recipes);
+  if (tag && !tags.includes(tag)) tag = '';
+  const chip = (label, on, toggle) => h('button', { type: 'button', class: 'chip', 'data-el': `filter-${label}`, 'aria-pressed': String(on), onclick: () => { toggle(); render(); $(`filter-${label}`)?.focus({ preventScroll: true }); } }, label);
+  const box = $('filters');
+  const x = box.scrollLeft;
+  clear(box).append(...[
+    easyOnly || recipes.some(easy) ? chip('Easy cleanup', easyOnly, () => { easyOnly = !easyOnly; }) : null,
+    ...tags.map((t) => chip(t, tag === t, () => { tag = tag === t ? '' : t; })),
+  ].filter(Boolean));
+  box.hidden = !box.childElementCount;
+  box.scrollLeft = x;
 }
 
 function card(r) {
@@ -39,24 +56,22 @@ function card(r) {
 function render() {
   const { recipes, loading, error, locked } = get();
   $('recipes-sub').textContent = locked ? '' : error ? error : loading && !recipes.length ? 'Loading…' : '';
-  renderNext();
   const q = keyOf(query);
   const easy = (r) => summary(r.ratings).cleanup === 1;
-  $('easy-only').hidden = !easyOnly && !recipes.some(easy);
-  $('easy-only').setAttribute('aria-pressed', String(easyOnly));
-  const shown = recipes.filter((r) => !easyOnly || easy(r)).filter((r) => !q || keyOf(`${r.title} ${r.ingredients.join(' ')} ${r.note}`).includes(q))
+  renderFilters(locked ? [] : recipes, easy);
+  renderNext();
+  const shown = recipes.filter((r) => !easyOnly || easy(r)).filter((r) => !tag || hasTag(r, tag)).filter((r) => !q || keyOf(`${r.title} ${r.ingredients.join(' ')} ${r.note} ${(r.tags || []).join(' ')}`).includes(q))
     .sort((a, b) => b.id - a.id);
   const list = clear($('recipe-list'));
   if (locked) { list.append(lockedNote('li')); return; }
   if (!shown.length && !loading) {
-    list.append(h('li', { class: 'empty' }, recipes.length ? null : fork(), h('p', { text: q ? `No recipe has “${query.trim()}” in it.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap + at the top and paste a link to your favorite dinner.' })));
+    list.append(h('li', { class: 'empty' }, recipes.length ? null : fork(), h('p', { text: q ? `No recipe has “${query.trim()}” in it.` : easyOnly && tag ? `No ${tag} recipe is rated easy cleanup yet.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap + at the top and paste a link to your favorite dinner.' })));
   }
   list.append(...shown.map(card));
 }
 
 export function initRecipes() {
   $('search').addEventListener('input', (e) => { query = e.target.value; render(); });
-  $('easy-only').addEventListener('click', () => { easyOnly = !easyOnly; render(); });
   subscribe((s, patch) => { if (['recipes', 'plan', 'loading', 'error', 'locked'].some((k) => k in patch)) render(); });
   render();
 }

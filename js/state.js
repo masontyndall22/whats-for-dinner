@@ -1,7 +1,7 @@
 // APP FILE: recipes, this week's meals, swipes, and grocery ticks.
 // The only place app data changes. Pages read with get() and react with subscribe() from store.js.
 //
-// recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, image, addedBy, date,
+// recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], image, addedBy, date,
 //            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
 import { call, hasApi, fetchSnapshot } from './api.js';
