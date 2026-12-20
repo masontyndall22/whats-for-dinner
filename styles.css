@@ -344,6 +344,14 @@ body[data-route="pick"] .toast { bottom: calc(var(--sab) + 96px); }
 .tag-new { display: flex; gap: 8px; margin-top: 2px; }
 .tag-new input { flex: 1; min-width: 0; }
 
+.photo-box { position: relative; display: block; }
+.photo-tag {
+  position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); display: inline-flex; gap: 5px; padding: 5px 10px; border-radius: 999px;
+  background: rgba(23,25,28,.86); color: #fff; font-size: 13px; line-height: 1.2; font-weight: 500;
+}
+.photo-tag > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.photo-tag-more { flex: none; color: var(--accent); }
+
 /* Ratings */
 .rate { display: grid; gap: 10px; }
 .stars { display: flex; margin-left: -8px; }
