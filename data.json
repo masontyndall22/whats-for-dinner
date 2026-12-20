@@ -27,7 +27,10 @@
       "date": "2026-12-19",
       "seen": false,
       "carry": false,
-      "ratings": []
+      "ratings": [],
+      "tags": [
+        "One pan"
+      ]
     },
     {
       "id": 2,
@@ -72,6 +75,9 @@
           "stars": 4,
           "cleanup": 2
         }
+      ],
+      "tags": [
+        "Blackstone"
       ]
     },
     {
@@ -151,6 +157,9 @@
           "stars": 4,
           "cleanup": 3
         }
+      ],
+      "tags": [
+        "One pan"
       ]
     },
     {
@@ -185,6 +194,9 @@
           "stars": 3,
           "cleanup": 1
         }
+      ],
+      "tags": [
+        "Blackstone"
       ]
     },
     {
@@ -223,6 +235,9 @@
           "stars": 5,
           "cleanup": 2
         }
+      ],
+      "tags": [
+        "Crockpot"
       ]
     }
   ],

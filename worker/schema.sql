@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS recipes (
   ingredients TEXT    NOT NULL DEFAULT '[]',    -- JSON array of lines, exactly as the recipe writes them
   steps       TEXT    NOT NULL DEFAULT '[]',    -- JSON array of steps
   note        TEXT    NOT NULL DEFAULT '',
+  tags        TEXT    NOT NULL DEFAULT '[]',    -- JSON array, e.g. ["Blackstone"]; optional
   -- What swiping remembers from week to week (js/match.js, rollover):
   carry       INTEGER NOT NULL DEFAULT 0,       -- 1 = last week's backup, so it goes to the front of the deck
   seen        INTEGER NOT NULL DEFAULT 0,       -- 1 = both people have swiped it (or it was cooked); 0 = new

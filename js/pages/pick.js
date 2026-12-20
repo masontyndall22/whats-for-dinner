@@ -54,7 +54,7 @@ function render() {
   const q = keyOf(query);
   const open = recipes.filter((r) => !plan.some((p) => p.recipeId === r.id));
   const order = (r) => (r.carry ? 0 : r.seen ? 2 : 1); // last week's backups, then new ones
-  const shown = open.filter((r) => !q || keyOf(`${r.title} ${r.ingredients.join(' ')}`).includes(q)).sort((a, b) => order(a) - order(b) || b.id - a.id);
+  const shown = open.filter((r) => !q || keyOf(`${r.title} ${r.ingredients.join(' ')} ${(r.tags || []).join(' ')}`).includes(q)).sort((a, b) => order(a) - order(b) || b.id - a.id);
   list.append(...(shown.length ? shown.map(tile) : [h('li', { class: 'empty', text: q ? `No recipe has “${query.trim()}” in it.` : recipes.length ? 'Everything you have is already on the menu.' : 'Save a few recipes first.' })]));
 
   const n = picks.length;

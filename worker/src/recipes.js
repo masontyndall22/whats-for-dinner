@@ -1,17 +1,18 @@
 // APP FILE: the recipe box.
 //
 //   GET    /api/recipes/:id/image   the photo, if ?v= is its exact version   (no PIN)
-//   POST   /api/recipes             add    {pin, title, sourceUrl, servings, minutes, ingredients[], steps[], note, image?, addedBy?, endpoint?}
+//   POST   /api/recipes             add    {pin, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[]?, image?, addedBy?, endpoint?}
 //   PUT    /api/recipes/:id         edit   same body
 //   DELETE /api/recipes/:id         delete {pin}
 //   POST   /api/recipes/:id/rating  {pin, stars, cleanup, addedBy}   stars 1-5, cleanup 1-3, null = not rated
 //
+// tags: left out = keep what's there.
 // image: left out = keep what's there, '' = remove it, 'data:image/jpeg;base64,...' = replace it.
 import { fail, json, readBody, norm, keyOf, now } from './lib.js';
 import { snapshot } from './kitchen.js';
 import { enter, notifyGroup, prefix } from './groups.js';
 
-const MAX = { title: 120, note: 500, name: 24, url: 1000, line: 300, step: 2000, lines: 80, image: 900_000 };
+const MAX = { title: 120, note: 500, name: 24, url: 1000, line: 300, step: 2000, lines: 80, tags: 6, tag: 24, image: 900_000 };
 
 export async function recipesRoute(m, path, request, env, ctx) {
   const img = path.match(/^\/api\/recipes\/(\d+)\/image$/);
@@ -91,6 +92,13 @@ async function photo(env, id, version) {
 const whole = (v, max) => { const n = Math.round(Number(v)); return n >= 1 && n <= max ? n : null; };
 const lines = (v, cap) => (Array.isArray(v) ? v : []).map((s) => norm(s).slice(0, cap)).filter(Boolean).slice(0, MAX.lines);
 
+// Trimmed, capped, and no tag twice ("Crockpot" and "crockpot" are the same).
+function tagsOf(raw) {
+  const out = new Map();
+  for (const t of raw) { const s = norm(t).slice(0, MAX.tag); if (s && !out.has(keyOf(s))) out.set(keyOf(s), s); }
+  return [...out.values()].slice(0, MAX.tags);
+}
+
 function clean(body) {
   const title = norm(body.title).slice(0, MAX.title);
   if (!title) fail(400, 'Give the recipe a name.');
@@ -109,6 +117,7 @@ function clean(body) {
     servings: whole(body.servings, 100), minutes: whole(body.minutes, 2880),
     ingredients: JSON.stringify(lines(body.ingredients, MAX.line)),
     steps: JSON.stringify(lines(body.steps, MAX.step)),
+    tags: Array.isArray(body.tags) ? JSON.stringify(tagsOf(body.tags)) : null,
     note: norm(body.note).slice(0, MAX.note), addedBy: norm(body.addedBy).slice(0, MAX.name),
   };
 }
@@ -136,9 +145,9 @@ async function add(env, r) {
   let row;
   try {
     row = await env.DB.prepare(
-      `INSERT INTO recipes (group_id, title, title_key, source_url, servings, minutes, ingredients, steps, note, added_by, created_on, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-    ).bind(env.group, r.title, prefix(env) + keyOf(r.title), r.sourceUrl, r.servings, r.minutes, r.ingredients, r.steps, r.note, r.addedBy, t.slice(0, 10), t).first();
+      `INSERT INTO recipes (group_id, title, title_key, source_url, servings, minutes, ingredients, steps, note, tags, added_by, created_on, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    ).bind(env.group, r.title, prefix(env) + keyOf(r.title), r.sourceUrl, r.servings, r.minutes, r.ingredients, r.steps, r.note, r.tags || '[]', r.addedBy, t.slice(0, 10), t).first();
   } catch (err) { if (isDup(err)) dup(r.title); throw err; }
   await savePhoto(env, row.id, r.image);
   return row.id;
@@ -148,9 +157,9 @@ async function edit(env, id, r) {
   let row;
   try {
     row = await env.DB.prepare(
-      `UPDATE recipes SET title = ?, title_key = ?, source_url = ?, servings = ?, minutes = ?, ingredients = ?, steps = ?, note = ?, updated_at = ?
+      `UPDATE recipes SET title = ?, title_key = ?, source_url = ?, servings = ?, minutes = ?, ingredients = ?, steps = ?, note = ?, tags = COALESCE(?, tags), updated_at = ?
        WHERE id = ? AND group_id = ? RETURNING id`,
-    ).bind(r.title, prefix(env) + keyOf(r.title), r.sourceUrl, r.servings, r.minutes, r.ingredients, r.steps, r.note, now(), id, env.group).first();
+    ).bind(r.title, prefix(env) + keyOf(r.title), r.sourceUrl, r.servings, r.minutes, r.ingredients, r.steps, r.note, r.tags, now(), id, env.group).first();
   } catch (err) { if (isDup(err)) dup(r.title); throw err; }
   if (!row) fail(404, 'That recipe no longer exists. Refresh and try again.');
   await savePhoto(env, id, r.image);

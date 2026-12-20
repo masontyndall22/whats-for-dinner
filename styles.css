@@ -59,7 +59,7 @@ body:is([data-route="recipe"], [data-route="add"], [data-route="swipe"]) .topbar
 .splash { position: fixed; inset: 0; display: grid; place-items: center; animation: fade .3s ease-out .25s backwards; }
 body.is-opening .page:not([data-page="add"]), body[data-route="add"] .splash { display: none !important; }
 body:is(.is-opening, .is-locked) :is(.topbar h1, [data-el="add-open"]) { visibility: hidden; }
-body.is-locked main :is(.toolbar, .add-row, .alert-banner) { display: none; }
+body.is-locked main :is(.toolbar, .filters, .add-row, .alert-banner) { display: none; }
 .empty.welcome { padding: 12dvh 12px 40px; }
 .welcome .logo { margin-bottom: 44px; }
 .welcome .btn-ghost { margin: 4px 0 18px; color: var(--text); }
@@ -333,6 +333,16 @@ body[data-route="pick"] .toast { bottom: calc(var(--sab) + 96px); }
 .grocery-name small { display: block; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grocery-amount { font-size: 15px; font-weight: 500; text-align: right; max-width: 45%; font-variant-numeric: tabular-nums; }
 .is-done .grocery-name, .is-done .grocery-amount { color: #959ba4; text-decoration: line-through; }
+
+/* Tags and filters */
+.filters { display: flex; gap: 8px; margin: -8px -20px 20px; padding: 2px 20px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.filters .chip { min-height: 44px; white-space: nowrap; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { min-height: 44px; padding: 0 15px; border: 1.5px solid #565e68; border-radius: 22px; background: none; font-size: 15px; font-weight: 500; }
+.tag[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tag-new { display: flex; gap: 8px; margin-top: 2px; }
+.tag-new input { flex: 1; min-width: 0; }
 
 /* Ratings */
 .rate { display: grid; gap: 10px; }

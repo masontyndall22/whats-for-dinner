@@ -1,14 +1,17 @@
 // APP FILE: import a recipe from a link or pasted text, then check it over and save. Also edits one.
-import { $, toast } from '../dom.js';
+import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { importRecipe, saveRecipe, deleteRecipe, setDraft, view, shrinkPhoto, findLink } from '../state.js';
 import { norm } from '../format.js';
 import { confirmTap, run } from '../ui.js';
+import { choices, spell, MAX_TAGS } from '../tags.js';
 import { lineEditor, showLines } from '../lines.js';
 import { go } from '../nav.js';
 import { showPinField } from './settings.js';
 
 let from = 'recipes'; // the tab to go back to
+let tags = []; // picked in the form
+let offered = []; // typed in the form, so they stay on offer when untapped
 let image; // undefined = leave as it is, '' = none, data URL = new photo
 
 function msg(name, text, kind = '') {
@@ -24,6 +27,28 @@ function showPhoto(src) {
   if (src) $('photo-preview').src = src; else $('photo-preview').removeAttribute('src');
 }
 
+// ---------- Tags ----------
+
+function renderTags() {
+  clear($('tag-list')).append(...choices(get().recipes, offered).map((t) => h('button', {
+    type: 'button', class: 'tag', 'data-el': `tag-${t}`, 'aria-pressed': String(tags.includes(t)),
+    onclick: () => { toggleTag(t); $(`tag-${t}`)?.focus({ preventScroll: true }); },
+  }, t)));
+}
+function toggleTag(t) {
+  if (tags.includes(t)) tags = tags.filter((x) => x !== t);
+  else if (tags.length >= MAX_TAGS) { toast(`A recipe can have up to ${MAX_TAGS} tags.`); return; }
+  else tags = [...tags, t];
+  renderTags();
+}
+function addTag() {
+  const t = spell($('tag-new').value, choices(get().recipes, offered));
+  $('tag-new').value = '';
+  if (!t) return;
+  offered = [...offered, t];
+  if (tags.includes(t)) renderTags(); else toggleTag(t);
+}
+
 function fill(draft) {
   const d = draft || {};
   $('form-title').textContent = d.id ? 'Edit recipe' : 'Add a recipe';
@@ -37,6 +62,10 @@ function fill(draft) {
   $('steps').value = (d.steps || []).join('\n');
   showLines();
   $('note').value = d.note || '';
+  offered = [];
+  tags = (d.tags || []).map((t) => spell(t, choices(get().recipes)));
+  $('tag-new').value = '';
+  renderTags();
   image = d.id ? undefined : d.image || '';
   showPhoto(d.id && d.image ? d.photoSrc || d.image : d.image);
   msg('form-msg', '');
@@ -69,10 +98,11 @@ async function onPaste() {
 
 async function onSubmit(e) {
   e.preventDefault();
+  addTag(); // one typed but not added yet
   const entry = {
     title: norm($('title').value), sourceUrl: norm($('source-url').value), note: norm($('note').value),
     servings: Number($('servings').value) || null, minutes: Number($('minutes').value) || null,
-    ingredients: linesOf('ingredients'), steps: linesOf('steps'), ...(image === undefined ? {} : { image }),
+    ingredients: linesOf('ingredients'), steps: linesOf('steps'), tags, ...(image === undefined ? {} : { image }),
   };
   if (!entry.title) { msg('form-msg', 'Give the recipe a name first.', 'error'); $('title').focus(); return; }
   const btn = $('submit');
@@ -98,6 +128,8 @@ export function initAdd(photoUrl) {
   $('import-paste').addEventListener('click', onPaste);
   $('add-back').addEventListener('click', () => { const id = get().draft?.id; setDraft(null); msg('import-msg', ''); go(id ? 'recipe' : from); });
   $('add-open').addEventListener('click', () => { from = get().route; setDraft(null); go('add'); });
+  $('tag-add').addEventListener('click', () => { addTag(); $('tag-new').focus(); });
+  $('tag-new').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }); // Enter adds the tag, not the recipe
   $('photo-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
