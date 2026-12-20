@@ -268,6 +268,18 @@ body[data-route="swipe"] { padding-bottom: calc(var(--tabbar-h) + var(--tab-pad)
 .sheet.is-under { z-index: 39; }
 .sheet h2:focus { outline: none; }
 
+/* Demo strip: takes over the status-bar space, so what's under it no longer needs to leave any */
+.demo-bar {
+  position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: calc(var(--sat) + 44px); padding: var(--sat) 20px 0;
+  display: flex; align-items: center; justify-content: space-between; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 500;
+}
+.demo-bar button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; }
+body.is-demo { padding-top: calc(var(--sat) + 44px); }
+body.is-demo .topbar, body.is-demo .btn-back { --sat: 0px; }
+body.is-demo.has-hero[data-route="recipes"] .topbar { margin-bottom: calc(-1 * var(--topbar-h)); }
+body.is-demo .round-back { top: calc(var(--sat) + 60px); }
+body.is-demo .page[data-page="swipe"] { min-height: 380px; height: calc(100dvh - var(--sat) - 44px - var(--topbar-h) - var(--tabbar-h) - var(--tab-pad)); }
+
 /* Groups, in Settings */
 .groups .fine { margin: 0; }
 .groups .alerts-title { margin-top: 16px; }

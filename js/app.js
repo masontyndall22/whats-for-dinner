@@ -4,7 +4,7 @@ import { APP_NAME } from './config.js';
 import { $ } from './dom.js';
 import { initNav } from './nav.js';
 import { get, subscribe } from './store.js';
-import { load, photoUrl } from './state.js';
+import { load, photoUrl, isDemo, leaveDemo } from './state.js';
 import { initRecipes } from './pages/recipes.js';
 import { initRecipe } from './pages/recipe.js';
 import { initAdd } from './pages/add.js';
@@ -32,6 +32,11 @@ subscribe((s, patch) => {
 let endpoint = null;
 subscribe((s, patch) => { if ('push' in patch && s.push.endpoint !== endpoint) { endpoint = s.push.endpoint; if (endpoint) load(); } });
 subscribe((s, patch) => { if ('route' in patch) document.body.dataset.route = s.route; });
+
+// The strip across the top while the demo kitchen is open.
+const showDemo = () => { $('demo-bar').hidden = !isDemo(); document.body.classList.toggle('is-demo', isDemo()); };
+subscribe((s, patch) => { if ('recipes' in patch || 'locked' in patch) showDemo(); });
+$('demo-leave').addEventListener('click', () => leaveDemo().then(showDemo));
 
 initRecipes();
 initRecipe();
