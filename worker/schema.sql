@@ -69,9 +69,21 @@ CREATE TABLE IF NOT EXISTS votes (
   recipe_id   INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
   voter       TEXT    NOT NULL,                 -- the name in Settings, lower-case
   vote        INTEGER NOT NULL CHECK (vote BETWEEN 0 AND 2),
+  seen        INTEGER NOT NULL DEFAULT 0,       -- 1 = this person has been shown the match
   updated_at  TEXT    NOT NULL,
   PRIMARY KEY (recipe_id, voter)
 );
+-- This week's invite to swipe, one per group (worker/src/rounds.js). "Start a new week" removes it.
+CREATE TABLE IF NOT EXISTS rounds (
+  group_id    INTEGER PRIMARY KEY,
+  host        TEXT    NOT NULL,                 -- who started it: their name, lower-case
+  host_name   TEXT    NOT NULL,
+  picks       TEXT    NOT NULL DEFAULT '[]',    -- recipe ids the host picked
+  status      TEXT    NOT NULL DEFAULT 'invited' CHECK (status IN ('invited', 'open')),
+  deck        TEXT    NOT NULL DEFAULT '[]',    -- recipe ids in card order, dealt when it opens
+  started_at  TEXT    NOT NULL
+);
+
 -- How a dish turned out. One row per person per recipe, kept for good.
 CREATE TABLE IF NOT EXISTS ratings (
   recipe_id   INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
@@ -83,7 +95,7 @@ CREATE TABLE IF NOT EXISTS ratings (
   PRIMARY KEY (recipe_id, rater)
 );
 CREATE TABLE IF NOT EXISTS settings (
-  name        TEXT PRIMARY KEY,                 -- 'dinners' a week needs, 'week' number, 'cards' in this week's deck; "2|" in front for group 2
+  name        TEXT PRIMARY KEY,                 -- 'dinners' a week needs, 'week' number; "2|" in front for group 2
   value       TEXT NOT NULL
 );
 

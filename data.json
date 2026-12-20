@@ -250,5 +250,29 @@
     "4": 1,
     "5": 0,
     "6": 1
+  },
+  "votes": [
+    {
+      "recipeId": 3,
+      "voter": "partner",
+      "vote": 1,
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "recipeId": 4,
+      "voter": "partner",
+      "vote": 1,
+      "at": "2026-12-19T12:00:00.000Z"
+    }
+  ],
+  "round": {
+    "host": "partner",
+    "hostName": "Alex",
+    "picks": [
+      3,
+      4
+    ],
+    "status": "invited",
+    "deck": []
   }
 }

@@ -2,16 +2,17 @@
 //
 //   POST /api/swipe         {pin, recipeId, vote, addedBy, endpoint?}   vote: 0, 1, 2 (super like) or null (undo)
 //   POST /api/swipe/more    {pin}                                       deal more cards, to both people
+//   POST /api/swipe/seen    {pin, ids, addedBy}                        this person has been shown these matches
 //   POST /api/swipe/limit   {pin, limit}                                how many dinners this week needs
 //
 // People are told apart by the name in Settings. Votes are never sent to the other person's phone.
 import { fail, json, readBody, norm, keyOf, now } from './lib.js';
 import { snapshot } from './kitchen.js';
 import { enter, notifyGroup, prefix, MINE } from './groups.js';
-import { settle, rollover, SUPER_PER_WEEK, DEFAULT_LIMIT, DECK_SIZE } from '../../js/match.js';
+import { settle, rollover, dealDeck, SUPER_PER_WEEK, DEFAULT_LIMIT } from '../../js/match.js';
 
 export async function swipeRoute(m, path, request, env, ctx) {
-  if (m !== 'POST' || !/^\/api\/swipe(\/limit|\/more)?$/.test(path)) return null;
+  if (m !== 'POST' || !/^\/api\/swipe(\/limit|\/more|\/seen)?$/.test(path)) return null;
   const body = await readBody(request);
   env = await enter(request, body, env);
 
@@ -24,8 +25,19 @@ export async function swipeRoute(m, path, request, env, ctx) {
   }
 
   if (path === '/api/swipe/more') {
-    const { cards } = await swipeData(env);
-    await env.DB.prepare('INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)').bind(`${prefix(env)}cards`, String(cards + DECK_SIZE)).run();
+    const data = await swipeData(env);
+    if (data.round?.status !== 'open') fail(409, 'The deck isn’t set yet.');
+    const { deck } = data.round;
+    const next = [...deck, ...dealDeck({ ...data, recipes: await recipesForRules(env), have: deck })];
+    // Only if nobody else dealt first, so two taps at once deal one lot.
+    await env.DB.prepare('UPDATE rounds SET deck = ? WHERE group_id = ? AND deck = ?').bind(JSON.stringify(next), env.group, JSON.stringify(deck)).run();
+    return json({ ok: true, ...(await snapshot(env, body.addedBy)) });
+  }
+
+  if (path === '/api/swipe/seen') {
+    const ids = (Array.isArray(body.ids) ? body.ids : []).filter(Number.isInteger).slice(0, 100);
+    await env.DB.prepare(`UPDATE votes SET seen = 1 WHERE voter = ? AND recipe_id IN (SELECT value FROM json_each(?)) AND ${MINE}`)
+      .bind(keyOf(body.addedBy).slice(0, 24), JSON.stringify(ids), env.group).run();
     return json({ ok: true, ...(await snapshot(env, body.addedBy)) });
   }
 
@@ -66,37 +78,58 @@ export async function swipeRoute(m, path, request, env, ctx) {
 // ---------- Shared with kitchen.js and plan.js ----------
 
 export async function swipeData(env) {
-  const [votes, plan, settings] = (await env.DB.batch([
-    env.DB.prepare(`SELECT recipe_id, voter, vote, updated_at FROM votes WHERE ${MINE}`).bind(env.group),
+  const [votes, plan, settings, rounds] = (await env.DB.batch([
+    env.DB.prepare(`SELECT recipe_id, voter, vote, seen, updated_at FROM votes WHERE ${MINE}`).bind(env.group),
     env.DB.prepare(`SELECT id, recipe_id, day, via FROM plan WHERE ${MINE} ORDER BY id`).bind(env.group),
-    env.DB.prepare('SELECT name, value FROM settings WHERE name IN (?, ?, ?)').bind(...['dinners', 'week', 'cards'].map((n) => prefix(env) + n)),
+    env.DB.prepare('SELECT name, value FROM settings WHERE name IN (?, ?)').bind(...['dinners', 'week'].map((n) => prefix(env) + n)),
+    env.DB.prepare('SELECT * FROM rounds WHERE group_id = ?').bind(env.group),
   ])).map((r) => r.results);
   const setting = (name, otherwise) => Number(settings.find((s) => s.name === prefix(env) + name)?.value) || otherwise;
   return {
-    votes: votes.map((v) => ({ recipeId: v.recipe_id, voter: v.voter, vote: v.vote, at: v.updated_at })),
+    votes: votes.map((v) => ({ recipeId: v.recipe_id, voter: v.voter, vote: v.vote, seen: v.seen, at: v.updated_at })),
     plan: plan.map((p) => ({ id: p.id, recipeId: p.recipe_id, day: p.day, via: p.via })),
-    limit: setting('dinners', DEFAULT_LIMIT), week: setting('week', 1), cards: setting('cards', DECK_SIZE),
+    limit: setting('dinners', DEFAULT_LIMIT), week: setting('week', 1),
+    round: rounds[0] ? { host: rounds[0].host, hostName: rounds[0].host_name, picks: JSON.parse(rounds[0].picks), status: rounds[0].status, deck: JSON.parse(rounds[0].deck) } : null,
   };
 }
 
 // Put waiting matches into free spots, and let super likes take one.
+// Two phones can get here at once, so each add checks for room as it saves, and then we look again: a match that
+// lost its spot to the other phone, or a super like that still deserves one, is sorted out on the next pass.
 export async function settleWeek(env) {
-  const result = settle(await swipeData(env));
-  const work = [
-    ...result.drop.map((id) => env.DB.prepare('DELETE FROM plan WHERE id = ?').bind(id)),
-    ...result.add.map((id) => env.DB.prepare(
-      `INSERT OR IGNORE INTO plan (recipe_id, day, servings, via, added_by, updated_at)
-       SELECT id, NULL, servings, 'match', '', ? FROM recipes WHERE id = ?`,
-    ).bind(now(), id)),
-  ];
-  if (work.length) await env.DB.batch(work);
-  return result;
+  const bumped = [];
+  for (let pass = 0; pass < 4; pass += 1) {
+    const data = await swipeData(env);
+    const result = settle(data);
+    if (!result.add.length && !result.drop.length) break;
+    bumped.push(...result.bumped);
+    // Normally the limit; more only when the week was already over it, so a swap doesn't cost a dinner.
+    const room = Math.max(data.limit, data.plan.length - result.drop.length + result.add.length);
+    await env.DB.batch([
+      ...result.drop.map((id) => env.DB.prepare('DELETE FROM plan WHERE id = ? AND day IS NULL').bind(id)),
+      ...result.add.map((id) => env.DB.prepare(
+        `INSERT OR IGNORE INTO plan (recipe_id, day, servings, via, added_by, updated_at)
+         SELECT id, NULL, servings, 'match', '', ? FROM recipes WHERE id = ? AND (SELECT COUNT(*) FROM plan WHERE ${MINE}) < ?`,
+      ).bind(now(), id, env.group, room)),
+    ]);
+  }
+  return { bumped };
+}
+
+// What the rules in js/match.js need to know about each recipe.
+export async function recipesForRules(env) {
+  const [recipes, ratings] = (await env.DB.batch([
+    env.DB.prepare('SELECT id, carry, seen, passes, last_week, back_week FROM recipes WHERE group_id = ? ORDER BY id').bind(env.group),
+    env.DB.prepare(`SELECT recipe_id, stars FROM ratings WHERE ${MINE}`).bind(env.group),
+  ])).map((r) => r.results);
+  return recipes.map((r) => ({
+    id: r.id, carry: r.carry, seen: r.seen, passes: r.passes, lastWeek: r.last_week, backWeek: r.back_week, ratings: ratings.filter((x) => x.recipe_id === r.id),
+  }));
 }
 
 // The statements that move every recipe on to the next week. One UPDATE, however many recipes there are.
 export async function rolloverWork(env) {
-  const { results } = await env.DB.prepare('SELECT id, carry, seen, passes, last_week, back_week FROM recipes WHERE group_id = ?').bind(env.group).all();
-  const recipes = results.map((r) => ({ id: r.id, carry: r.carry, seen: r.seen, passes: r.passes, lastWeek: r.last_week, backWeek: r.back_week }));
+  const recipes = await recipesForRules(env);
   const out = rollover({ ...(await swipeData(env)), recipes });
   if (!out.recipes.length) return [];
   return [
@@ -106,6 +139,5 @@ export async function rolloverWork(env) {
        FROM json_each(?) AS j WHERE recipes.id = j.value ->> 'id'`,
     ).bind(JSON.stringify(out.recipes)),
     env.DB.prepare('INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)').bind(`${prefix(env)}week`, String(out.week)),
-    env.DB.prepare('DELETE FROM settings WHERE name = ?').bind(`${prefix(env)}cards`),
   ];
 }

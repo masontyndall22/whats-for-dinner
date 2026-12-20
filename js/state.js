@@ -9,7 +9,7 @@ import { get, set, read, store, readJson, storeJson, requirePin, setPin } from '
 import { API_BASE } from './config.js';
 import { keyOf, localDate, norm } from './format.js';
 import { buildList, splitText } from './grocery.js';
-import { settle, viewFor, rollover, SUPER_PER_WEEK, DEFAULT_LIMIT, DECK_SIZE } from './match.js';
+import { settle, viewFor, rollover, SUPER_PER_WEEK, DEFAULT_LIMIT, dealDeck } from './match.js';
 
 const CACHE = 'cache';     // last data from the API, so the app opens offline
 const PREVIEW = 'preview'; // preview mode only (no API_BASE): everything saved on this phone
@@ -24,7 +24,7 @@ set({
   locked: false, // no PIN yet, or a wrong one: there is nothing to show
   recipes: [], plan: [], checks: [], extras: [], updated: null, loading: true, error: null,
   viewing: Number(read('viewing')) || null, // recipe open on the recipe page
-  swipe: { limit: DEFAULT_LIMIT, week: 1, deck: [], more: 0, mine: {}, backups: [], together: [], allDone: false }, // see js/match.js, viewFor
+  swipe: { limit: DEFAULT_LIMIT, week: 1, round: { status: 'none' }, deck: [], more: 0, mine: {}, unseen: [], backups: [], together: [], allDone: false }, // see js/match.js, viewFor
   draft: null,                              // what the Add form starts from: a recipe being edited or an import
 });
 
@@ -41,7 +41,7 @@ const withPending = (checks) => {
 
 // Preview mode: a pretend partner (data.json, "partner") votes the moment you do, so matches can be tried on one phone.
 let partner = {};
-let preview = { votes: [], limit: DEFAULT_LIMIT, week: 1, cards: DECK_SIZE };
+let preview = { votes: [], limit: DEFAULT_LIMIT, week: 1, round: null };
 
 let pendingVotes = {}; // swipes on their way to the server, so a reply to an earlier one doesn't undo them
 
@@ -99,7 +99,7 @@ export async function load() {
       const saved = readJson(PREVIEW);
       partner = sample.partner || {};
       const from = saved || sample;
-      preview = { votes: from.votes || [], limit: from.limit || sample.limit || DEFAULT_LIMIT, week: from.week || 1, cards: from.cards || DECK_SIZE };
+      preview = { votes: from.votes || [], limit: from.limit || sample.limit || DEFAULT_LIMIT, week: from.week || 1, round: from.round || null };
       apply(saved || sample);
     }
   } catch (e) {
@@ -119,7 +119,7 @@ async function write(method, path, body, change, before) {
     const { recipes, plan, checks, extras } = get();
     const now = { recipes, plan, checks, extras, ...preview };
     const next = { ...now, updated: new Date().toISOString(), ...change(now) };
-    preview = { votes: next.votes, limit: next.limit, week: next.week, cards: next.cards };
+    preview = { votes: next.votes, limit: next.limit, week: next.week, round: next.round };
     storeJson(PREVIEW, next);
     apply(next);
     return next;
@@ -128,7 +128,7 @@ async function write(method, path, body, change, before) {
   const res = await call(method, path, { ...body, pin: requirePin(), addedBy: name, endpoint: push.endpoint });
   writes += 1;
   if (pin !== get().pin) return res; // switched kitchens while saving: this reply is for the old one
-  before?.(); // last thing before the reply goes on screen
+  before?.(res); // last thing before the reply goes on screen
   apply(res);
   return res;
 }
@@ -265,7 +265,7 @@ export function changeMeal(id, patch) {
 }
 export async function startNewWeek() {
   await write('POST', '/api/plan/clear', {}, ({ checks, extras, recipes, plan, votes, limit, week }) => ({
-    ...newWeek({ recipes, plan, votes, limit, week }), votes: [], cards: DECK_SIZE, plan: [], checks: [], extras: extras.filter((e) => !checks.includes(`extra:${e.id}`)),
+    ...newWeek({ recipes, plan, votes, limit, week }), votes: [], round: null, plan: [], checks: [], extras: extras.filter((e) => !checks.includes(`extra:${e.id}`)),
   }));
   pending = {}; storeJson(PENDING, null);
 }
@@ -298,10 +298,45 @@ export function deck() {
   const { plan, swipe } = get();
   return swipe.deck.filter((id) => swipe.mine[id] == null && !plan.some((p) => p.recipeId === id)).map(recipeById).filter(Boolean);
 }
-export const showMore = () => write('POST', '/api/swipe/more', {}, (d) => ({ cards: d.cards + DECK_SIZE }));
+export const showMore = () => write('POST', '/api/swipe/more', {}, (d) => ({ round: { ...d.round, deck: [...d.round.deck, ...dealDeck({ ...d, have: d.round.deck })] } }));
 export const superLeft = () => SUPER_PER_WEEK - Object.values(get().swipe.mine).filter((v) => v === 2).length;
 
-// vote: 0 no, 1 yes, 2 super like, null undo. Shows at once; returns { recipeId, added, bumped } on a match, else null.
+// Matches this person has been shown (js/pages/matches.js).
+export const markSeen = (ids) => write('POST', '/api/swipe/seen', { ids }, (d) => ({ votes: d.votes.map((v) => (v.voter === 'me' && ids.includes(v.recipeId) ? { ...v, seen: 1 } : v)) }));
+const bumps = {}; // { recipe that came in: recipe it replaced }, for this phone's own swipes
+export const bumpedBy = (id) => bumps[id] || null;
+
+// ---------- Starting the week: one person picks and invites, the other adds theirs ----------
+
+// { status: 'none' | 'invited' | 'open', host, mine, picked }. A server without invites has no round: just swipe.
+export const roundOf = () => get().swipe.round || { status: 'open' };
+
+// picks: [{ id, vote }]. Starts an invite, or accepts the one that's waiting.
+export const sendPicks = (picks) => write('POST', '/api/round', { picks }, (d) => {
+  const at = new Date().toISOString();
+  const add = (votes, who, list) => [...votes.filter((v) => v.voter !== who || !list.some((p) => p.id === v.recipeId)), ...list.map((p) => ({ recipeId: p.id, voter: who, vote: p.vote, at }))];
+  const votes = add(d.votes, 'me', picks);
+  if (d.round?.status === 'invited') return openDeck({ ...d, votes });
+  setTimeout(partnerJoins, 2500);
+  return { votes, round: { host: 'me', hostName: get().name, picks: picks.map((p) => p.id), status: 'invited', deck: [] } };
+});
+export const remindRound = () => write('POST', '/api/round/remind', {}, (d) => d);
+export const cancelRound = () => write('DELETE', '/api/round', {}, (d) => ({ round: null, votes: d.votes.filter((v) => v.voter !== 'me' || !d.round?.picks.includes(v.recipeId)) }));
+
+const openDeck = (d) => settled({ ...d, round: { ...d.round, status: 'open', deck: dealDeck(d) } });
+// Preview mode: the pretend partner accepts with two picks.
+function partnerJoins() {
+  if (live() || preview.round?.status !== 'invited') return;
+  write('', '', {}, (d) => {
+    const likes = d.recipes.filter((r) => partner[r.id] && !d.plan.some((p) => p.recipeId === r.id)).slice(0, 2);
+    const at = new Date().toISOString();
+    return openDeck({ ...d, votes: [...d.votes, ...likes.map((r) => ({ recipeId: r.id, voter: 'partner', vote: 1, at }))] });
+  });
+}
+
+// ---------- Votes ----------
+
+// vote: 0 no, 1 yes, 2 super like, null undo. Shows at once. A match arrives as swipe.unseen.
 let lastVote = Promise.resolve();
 export function swipe(recipeId, vote) {
   pendingVotes[recipeId] = vote;
@@ -309,20 +344,22 @@ export function swipe(recipeId, vote) {
   set({ swipe: { ...get().swipe, mine: { ...get().swipe.mine, [recipeId]: vote } } });
   const send = async () => {
     try {
-      const done = () => { if (pendingVotes[recipeId] === vote) delete pendingVotes[recipeId]; };
-      let match = null;
-      const res = await write('POST', '/api/swipe', { recipeId, vote }, (d) => {
-        done();
+      const done = (res) => {
+        if (pendingVotes[recipeId] === vote) delete pendingVotes[recipeId];
+        delete bumps[recipeId];
+        if (res?.match?.bumped) bumps[recipeId] = res.match.bumped;
+      };
+      await write('POST', '/api/swipe', { recipeId, vote }, (d) => {
         const at = new Date().toISOString();
-        const votes = d.votes.filter((v) => v.recipeId !== recipeId);
-        if (vote != null) votes.push({ recipeId, voter: 'me', vote, at }, { recipeId, voter: 'partner', vote: partner[recipeId] || 0, at });
-        const next = settled({ ...d, votes });
-        if (vote && partner[recipeId]) {
-          match = { recipeId, added: next.plan.some((p) => p.recipeId === recipeId), bumped: next.bumped.find(([a]) => a === recipeId)?.[1] || null };
+        const votes = d.votes.filter((v) => v.recipeId !== recipeId || v.voter !== 'me');
+        if (vote != null) {
+          votes.push({ recipeId, voter: 'me', vote, at });
+          if (!votes.some((v) => v.recipeId === recipeId && v.voter === 'partner')) votes.push({ recipeId, voter: 'partner', vote: partner[recipeId] || 0, at });
         }
+        const next = settled({ ...d, votes });
+        done({ match: { bumped: next.bumped.find(([into]) => into === recipeId)?.[1] } });
         return next;
       }, done);
-      return live() ? res.match : match;
     } catch (e) {
       delete pendingVotes[recipeId];
       await load();

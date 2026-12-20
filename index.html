@@ -132,6 +132,15 @@
       </div>
     </section>
 
+    <!-- PICK: start the week, or accept an invite -->
+    <section class="page" data-page="pick" hidden>
+      <button type="button" class="btn-back" data-el="pick-close">This week</button>
+      <div class="page-head"><h1 data-el="pick-title"></h1><p class="sub" data-el="pick-sub"></p></div>
+      <div class="toolbar"><input type="search" class="search" data-el="pick-search" placeholder="Search by name or ingredient" aria-label="Search recipes" autocomplete="off"></div>
+      <ul data-el="pick-list" class="recipe-list"></ul>
+      <div class="dock" data-el="pick-dock"><button type="button" class="btn-primary" data-el="pick-go"></button></div>
+    </section>
+
     <!-- GROCERIES -->
     <section class="page" data-page="groceries" hidden>
       <p class="sub" data-el="grocery-sub"></p>
@@ -155,7 +164,7 @@
     </a>
   </nav>
   <!-- Pages without a tab of their own. js/nav.js reads its routes from data-tab links. -->
-  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a></nav>
+  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a><a href="#pick" data-tab="pick"></a></nav>
 
   <div class="sheet" data-el="sheet" hidden>
     <div class="sheet-backdrop" data-el="sheet-close-bg"></div>
