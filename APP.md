@@ -2,7 +2,7 @@
 
 - **Name:** What’s For Dinner (curly apostrophe: a straight one would break the quotes in js/config.js and sw.js)
 - **Live site:** https://masontyndall22.github.io/whats-for-dinner/
-- **Worker:** https://whats-for-dinner-api.REPLACE_ME.workers.dev
+- **Worker:** https://whats-for-dinner-api.caffiend.workers.dev
 - **Database:** whats-for-dinner-db (Cloudflare D1)
 - **What it's for:** save recipes from websites and TikTok without the life story, plan the week's dinners, and get one combined grocery list.
 - **Who uses it:** two people, on their phones.
