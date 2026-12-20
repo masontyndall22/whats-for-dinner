@@ -61,6 +61,7 @@ export function rateBox(r) {
 
 // What a page shows instead of its content until there's a working group PIN.
 export const lockedNote = (tag = 'div') => h(tag, { class: 'empty' }, h('p', { text: get().error || 'Enter your group PIN to open your kitchen.' }),
-  h('button', { type: 'button', class: 'btn-ghost', onclick: showPinField }, 'Enter group PIN'));
+  h('button', { type: 'button', class: 'btn-ghost', onclick: showPinField }, 'Enter group PIN'),
+  h('p', { class: 'fine', text: 'Just looking? Use the PIN “demo”.' }));
 
 export const siteName = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };

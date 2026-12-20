@@ -5,7 +5,7 @@
 //            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
 import { call, hasApi, fetchSnapshot } from './api.js';
-import { get, set, read, store, readJson, storeJson, requirePin } from './store.js';
+import { get, set, read, store, readJson, storeJson, requirePin, setPin } from './store.js';
 import { API_BASE } from './config.js';
 import { keyOf, localDate, norm } from './format.js';
 import { buildList, splitText } from './grocery.js';
@@ -14,6 +14,10 @@ import { settle, viewFor, rollover, SUPER_PER_WEEK, DEFAULT_LIMIT, DECK_SIZE } f
 const CACHE = 'cache';     // last data from the API, so the app opens offline
 const PREVIEW = 'preview'; // preview mode only (no API_BASE): everything saved on this phone
 const PENDING = 'pending'; // grocery ticks made without signal, sent when it returns
+
+// The PIN "demo" opens a sample kitchen that lives on this phone only. Nothing is read from or sent to the server.
+export const isDemo = () => hasApi() && get().pin.toLowerCase() === 'demo';
+const live = () => hasApi() && !isDemo();
 
 set({
   group: null, // { id, name, owner }: whose kitchen is open
@@ -44,9 +48,9 @@ let pendingVotes = {}; // swipes on their way to the server, so a reply to an ea
 function apply(snap) {
   const data = {
     recipes: snap?.recipes || [], plan: snap?.plan || [], checks: snap?.checks || [], extras: snap?.extras || [], updated: snap?.updated || null,
-    swipe: snap?.swipe || previewSwipe(snap), group: hasApi() ? snap?.group || null : { id: 1, name: 'Home', owner: true },
+    swipe: snap?.swipe || previewSwipe(snap), group: live() ? snap?.group || null : { id: 1, name: isDemo() ? 'the demo kitchen' : 'Home', owner: !isDemo() },
   };
-  if (hasApi()) storeJson(CACHE, data);
+  if (live()) storeJson(CACHE, data);
   set({ ...data, checks: withPending(data.checks), swipe: { ...data.swipe, mine: { ...data.swipe.mine, ...pendingVotes } }, loading: false, locked: false, error: null });
 }
 
@@ -55,12 +59,21 @@ let refused = null; // the last PIN the server turned down; don't keep asking wi
 function checkKitchen() {
   const { pin } = get();
   if (read('cachePin') === pin) return;
+  if (isDemo()) {
+    storeJson(PREVIEW, null); // every visit starts fresh
+    store('realPin', read('cachePin')); // for Leave demo
+  }
   if (read('cachePin') != null) {
     storeJson(CACHE, null); storeJson(PENDING, null); store('viewing', null);
     pending = {}; pendingVotes = {};
     set({ group: null, recipes: [], plan: [], checks: [], extras: [], viewing: null, draft: null, loading: true });
   }
   store('cachePin', pin || null);
+}
+
+export function leaveDemo() {
+  setPin(read('realPin') || '');
+  return load();
 }
 
 export async function load() {
@@ -71,12 +84,12 @@ export async function load() {
     if (!pin || pin === refused) { set({ loading: false, locked: true, error: pin ? get().error : null }); return; }
   }
   if (!get().recipes.length) {
-    const cached = hasApi() ? readJson(CACHE) : null;
+    const cached = live() ? readJson(CACHE) : null;
     if (cached) apply(cached);
   }
   const started = writes;
   try {
-    if (hasApi()) {
+    if (live()) {
       await flush();
       const { pin, name, push } = get();
       const snap = await call('POST', '/api/kitchen', { pin, addedBy: name, endpoint: push.endpoint });
@@ -102,7 +115,7 @@ export async function load() {
 // Every write goes through here. change(data) is what it does in preview mode.
 async function write(method, path, body, change, before) {
   writes += 1;
-  if (!hasApi()) {
+  if (!live()) {
     const { recipes, plan, checks, extras } = get();
     const now = { recipes, plan, checks, extras, ...preview };
     const next = { ...now, updated: new Date().toISOString(), ...change(now) };
@@ -111,9 +124,10 @@ async function write(method, path, body, change, before) {
     apply(next);
     return next;
   }
-  const { name, push } = get();
+  const { name, push, pin } = get();
   const res = await call(method, path, { ...body, pin: requirePin(), addedBy: name, endpoint: push.endpoint });
   writes += 1;
+  if (pin !== get().pin) return res; // switched kitchens while saving: this reply is for the old one
   before?.(); // last thing before the reply goes on screen
   apply(res);
   return res;
@@ -123,7 +137,7 @@ async function write(method, path, body, change, before) {
 // Group 1 only. In preview mode the list is pretend and lasts until the page is closed.
 
 let pretend = [{ id: 1, name: 'Home', recipes: 6 }];
-const groupCall = (path, body, stub) => (hasApi() ? call('POST', path, { ...body, pin: requirePin() }) : Promise.resolve(stub()));
+const groupCall = (path, body, stub) => (live() ? call('POST', path, { ...body, pin: requirePin() }) : Promise.resolve(stub()));
 const pretendPin = () => `basil-lemon-toast-${1000 + Math.floor(Math.random() * 9000)}`;
 export const listGroups = () => groupCall('/api/groups/list', {}, () => ({ groups: pretend }));
 export const createGroup = (name) => groupCall('/api/groups', { name }, () => {
@@ -170,8 +184,8 @@ export async function importRecipe(input) {
   const link = findLink(raw);
   const isLink = link && raw.length - link.length < 120; // a share message around a link is still a link
   if (!raw) throw new Error('Paste a link or a recipe first.');
-  if (!hasApi()) {
-    if (isLink) throw new Error('Links work once the server is set up. For now, paste the recipe’s text.');
+  if (!live()) {
+    if (isLink) throw new Error(isDemo() ? 'Links are off in the demo. Paste a recipe’s text to see how importing works.' : 'Links work once the server is set up. For now, paste the recipe’s text.');
     return { draft: fromText(raw, {}), notice: '' };
   }
   const { draft, text, notice } = await call('POST', '/api/import', { pin: requirePin(), ...(isLink ? { url: link } : { text: raw }) });
@@ -263,7 +277,7 @@ function newWeek(d) {
 
 // ---------- Ratings ----------
 
-export const myKey = () => (hasApi() ? keyOf(get().name) : 'me');
+export const myKey = () => (live() ? keyOf(get().name) : 'me');
 export const myRating = (r) => (r.ratings || []).find((x) => x.who === myKey()) || { stars: null, cleanup: null };
 // Last week's dinners this person hasn't rated.
 export const toRate = () => get().recipes.filter((r) => r.lastWeek && r.lastWeek === get().swipe.week - 1 && !myRating(r).stars);
@@ -308,7 +322,7 @@ export function swipe(recipeId, vote) {
         }
         return next;
       }, done);
-      return hasApi() ? res.match : match;
+      return live() ? res.match : match;
     } catch (e) {
       delete pendingVotes[recipeId];
       await load();
@@ -345,7 +359,7 @@ export function groceries() {
 
 // Ticks show at once and are kept if there's no signal in the store; load() sends them later.
 export async function tick(key, on) {
-  if (!hasApi()) return write('', '', {}, ({ checks }) => ({ checks: on ? [...new Set([...checks, key])] : checks.filter((c) => c !== key) }));
+  if (!live()) return write('', '', {}, ({ checks }) => ({ checks: on ? [...new Set([...checks, key])] : checks.filter((c) => c !== key) }));
   requirePin();
   pending[key] = on;
   storeJson(PENDING, pending);

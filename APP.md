@@ -40,6 +40,11 @@
 - **This week:** day and servings per meal, Start a new week.
 - **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored.
 
+## Demo
+
+- The PIN `demo` opens the sample kitchen from `data.json`, on that phone only, with a pretend partner. It starts fresh each time and never contacts the server.
+- "Leave demo" puts the phone's own PIN back. In `js/state.js`, check `live()`, not `hasApi()`, before using the server.
+
 ## Importing (worker/src/import.js)
 
 1. The page's own recipe data (schema.org JSON-LD). 2. AI (`worker/src/ai.js`), if `ANTHROPIC_API_KEY` is set.
