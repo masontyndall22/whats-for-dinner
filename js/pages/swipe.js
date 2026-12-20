@@ -2,7 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { deck, swipe, superLeft, setLimit, recipeById, addToWeek, showMore } from '../state.js';
-import { photo, run, showError, facts as factsText } from '../ui.js';
+import { photo, run, showError, facts as factsText, lockedNote } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
 import { showNameField } from './settings.js';
@@ -145,7 +145,7 @@ function finished() {
 
 function render() {
   if (dragging) return;
-  const { name, plan, swipe: s, loading } = get();
+  const { name, plan, swipe: s, loading, locked } = get();
   $('swipe-sub').textContent = plan.length >= s.limit ? `${plan.length} picked. New matches become backups.` : `${plan.length} of ${s.limit} picked`;
   const step = (d) => run(null, () => setLimit(s.limit + d));
   clear($('swipe-limit')).append(
@@ -155,7 +155,8 @@ function render() {
 
   const cards = name ? deck() : [];
   const top = cards[0];
-  $('swipe-buttons').hidden = !name || (!top && !history.length);
+  $('swipe-limit').hidden = locked;
+  $('swipe-buttons').hidden = locked || !name || (!top && !history.length);
   for (const b of ['swipe-no', 'swipe-yes']) $(b).disabled = !top;
   $('swipe-super').disabled = !top || superLeft() < 1;
   $('swipe-super').setAttribute('aria-label', superLeft() < 1 ? 'Super like, used this week' : 'Super like');
@@ -166,7 +167,8 @@ function render() {
   shown = top?.id || null;
   box.dataset.next = String(cards[1]?.id);
   clear(box);
-  if (!name) {
+  if (locked) box.append(h('div', { class: 'deck-empty' }, lockedNote()));
+  else if (!name) {
     box.append(h('div', { class: 'deck-empty' }, h('h2', { text: 'Who’s swiping?' }), h('p', { text: 'Enter your name so the app can tell you two apart.' }),
       h('button', { type: 'button', class: 'btn-primary', onclick: showNameField }, 'Enter your name')));
   } else if (top) {
@@ -181,6 +183,6 @@ export function initSwipe() {
   $('swipe-super').addEventListener('click', () => decide(2));
   $('swipe-undo').addEventListener('click', undo);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('match').hidden) closeMatch(); });
-  subscribe((s, patch) => { if (['recipes', 'plan', 'swipe', 'name', 'loading'].some((k) => k in patch)) render(); });
+  subscribe((s, patch) => { if (['recipes', 'plan', 'swipe', 'name', 'loading', 'locked'].some((k) => k in patch)) render(); });
   render();
 }

@@ -2,7 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { recipeById, removeFromWeek, changeMeal, startNewWeek, addToWeek, toRate, view } from '../state.js';
-import { photo, run, offMessage, rateBox, minutesText } from '../ui.js';
+import { photo, run, offMessage, rateBox, minutesText, lockedNote } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
 
@@ -63,10 +63,11 @@ function render() {
   $('rate-last').hidden = !unrated.length;
   $('rate-last-text').textContent = `${plural(unrated.length, 'dinner')} from last week to rate.`;
 
-  const { plan, loading, swipe } = get();
+  const { plan, loading, swipe, locked } = get();
   $('week-sub').textContent = plan.length ? `${plural(plan.length, 'dinner')} on the menu` : '';
   const list = clear($('week-list'));
-  if (!plan.length && !loading) {
+  if (locked) list.append(lockedNote('li'));
+  else if (!plan.length && !loading) {
     list.append(h('li', { class: 'empty' }, h('p', { text: 'Nothing on the menu yet.' }), h('button', { type: 'button', class: 'btn-ghost', onclick: () => go('swipe') }, 'Start swiping')));
   }
   // Planned days first in week order, then the any-day meals.
@@ -90,6 +91,6 @@ export function initWeek() {
   $('rate-go').addEventListener('click', finishRate);
   for (const el of ['rate-close', 'rate-close-bg']) $(el).addEventListener('click', closeRate);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) closeRate(); });
-  subscribe((s, patch) => { if (['plan', 'recipes', 'swipe', 'loading'].some((k) => k in patch)) render(); });
+  subscribe((s, patch) => { if (['plan', 'recipes', 'swipe', 'loading', 'locked'].some((k) => k in patch)) render(); });
   render();
 }

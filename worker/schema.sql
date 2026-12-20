@@ -4,10 +4,29 @@
 -- An existing database never re-runs this file: changes go in migrations/ (see migrations/README.md),
 -- and this file is updated in the same commit so it always describes the latest shape.
 
+-- Groups: each has its own PIN and sees only its own kitchen. Group 1 is the owner's (worker/src/groups.js).
+CREATE TABLE IF NOT EXISTS groups (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT    NOT NULL,
+  code_hash   TEXT    NOT NULL UNIQUE,          -- SHA-256 of the PIN; the PIN itself is never stored
+  import_day  TEXT    NOT NULL DEFAULT '',
+  import_n    INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT    NOT NULL
+);
+INSERT OR IGNORE INTO groups (id, name, code_hash, created_at) VALUES (1, 'Home', 'uses APP_PIN', '2026-12-20T00:00:00.000Z');
+-- Wrong PINs per network address per hour, to stop guessing. Old rows are deleted as new ones arrive.
+CREATE TABLE IF NOT EXISTS wrong_pins (
+  who         TEXT    NOT NULL,
+  hour        TEXT    NOT NULL,
+  n           INTEGER NOT NULL,
+  PRIMARY KEY (who, hour)
+);
+
 CREATE TABLE IF NOT EXISTS recipes (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_id    INTEGER NOT NULL DEFAULT 1,
   title       TEXT    NOT NULL,
-  title_key   TEXT    NOT NULL UNIQUE,          -- lower-case, single-spaced: the database refuses duplicates
+  title_key   TEXT    NOT NULL UNIQUE,          -- lower-case, single-spaced, "2|" in front for group 2: refuses duplicates in a group
   source_url  TEXT    NOT NULL DEFAULT '',      -- where it was imported from
   servings    INTEGER,                          -- NULL when the recipe doesn't say
   minutes     INTEGER,                          -- total time; NULL when unknown
@@ -25,6 +44,8 @@ CREATE TABLE IF NOT EXISTS recipes (
   created_on  TEXT    NOT NULL,                 -- YYYY-MM-DD, kept on edit
   updated_at  TEXT    NOT NULL                  -- ISO timestamp
 );
+
+CREATE INDEX IF NOT EXISTS recipes_group ON recipes (group_id);
 
 -- Photos live in their own table so loading the recipe list never reads them.
 CREATE TABLE IF NOT EXISTS recipe_images (
@@ -62,17 +83,19 @@ CREATE TABLE IF NOT EXISTS ratings (
   PRIMARY KEY (recipe_id, rater)
 );
 CREATE TABLE IF NOT EXISTS settings (
-  name        TEXT PRIMARY KEY,                 -- 'dinners' a week needs, 'week' number, 'cards' in this week's deck
+  name        TEXT PRIMARY KEY,                 -- 'dinners' a week needs, 'week' number, 'cards' in this week's deck; "2|" in front for group 2
   value       TEXT NOT NULL
 );
 
 -- The grocery list itself is worked out on the phone from plan + recipes. Only ticks and extras are stored.
 CREATE TABLE IF NOT EXISTS grocery_checks (
-  item_key    TEXT PRIMARY KEY,                 -- "milk|1½ cups", or "extra:12"
+  item_key    TEXT PRIMARY KEY,                 -- "milk|1½ cups", or "extra:12"; "2|" in front for group 2
+  group_id    INTEGER NOT NULL DEFAULT 1,
   updated_at  TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS grocery_extras (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_id    INTEGER NOT NULL DEFAULT 1,
   title       TEXT    NOT NULL,                 -- things no recipe asks for, e.g. "Paper towels"
   added_by    TEXT    NOT NULL DEFAULT '',
   updated_at  TEXT    NOT NULL
@@ -83,5 +106,6 @@ CREATE TABLE IF NOT EXISTS push_subs (
   endpoint    TEXT PRIMARY KEY,                 -- the browser's push URL
   p256dh      TEXT NOT NULL,
   auth        TEXT NOT NULL,
+  group_id    INTEGER NOT NULL DEFAULT 0,   -- app column: whose notifications this phone gets; 0 = none yet
   created_at  TEXT NOT NULL
 );

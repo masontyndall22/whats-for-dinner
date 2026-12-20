@@ -2,7 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { view, planned, nextMeal, addToWeek, removeFromWeek, setDraft } from '../state.js';
-import { photo, run, offMessage, facts } from '../ui.js';
+import { photo, run, offMessage, facts, lockedNote } from '../ui.js';
 import { keyOf } from '../format.js';
 import { summary } from '../match.js';
 import { go } from '../nav.js';
@@ -39,8 +39,8 @@ function card(r) {
 }
 
 function render() {
-  const { recipes, plan, loading, error } = get();
-  $('recipes-sub').textContent = error ? error : loading && !recipes.length ? 'Loading…'
+  const { recipes, plan, loading, error, locked } = get();
+  $('recipes-sub').textContent = locked ? '' : error ? error : loading && !recipes.length ? 'Loading…'
     : recipes.length ? `${recipes.length} saved, ${plan.length} this week` : '';
   renderNext();
   const q = keyOf(query);
@@ -50,6 +50,7 @@ function render() {
   const shown = recipes.filter((r) => !easyOnly || easy(r)).filter((r) => !q || keyOf(`${r.title} ${r.ingredients.join(' ')} ${r.note}`).includes(q))
     .sort((a, b) => b.id - a.id);
   const list = clear($('recipe-list'));
+  if (locked) { list.append(lockedNote('li')); return; }
   if (!shown.length && !loading) {
     list.append(h('li', { class: 'empty', text: q ? `No recipe has “${query.trim()}” in it.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap Add recipe and paste a link to your favorite dinner.' }));
   }
@@ -60,6 +61,6 @@ export function initRecipes() {
   $('search').addEventListener('input', (e) => { query = e.target.value; render(); });
   $('easy-only').addEventListener('click', () => { easyOnly = !easyOnly; render(); });
   $('add-open').addEventListener('click', () => { setDraft(null); go('add'); });
-  subscribe((s, patch) => { if (['recipes', 'plan', 'loading', 'error'].some((k) => k in patch)) render(); });
+  subscribe((s, patch) => { if (['recipes', 'plan', 'loading', 'error', 'locked'].some((k) => k in patch)) render(); });
   render();
 }

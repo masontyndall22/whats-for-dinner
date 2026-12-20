@@ -16,6 +16,8 @@ const PREVIEW = 'preview'; // preview mode only (no API_BASE): everything saved 
 const PENDING = 'pending'; // grocery ticks made without signal, sent when it returns
 
 set({
+  group: null, // { id, name, owner }: whose kitchen is open
+  locked: false, // no PIN yet, or a wrong one: there is nothing to show
   recipes: [], plan: [], checks: [], extras: [], updated: null, loading: true, error: null,
   viewing: Number(read('viewing')) || null, // recipe open on the recipe page
   swipe: { limit: DEFAULT_LIMIT, week: 1, deck: [], more: 0, mine: {}, backups: [], together: [], allDone: false }, // see js/match.js, viewFor
@@ -42,13 +44,32 @@ let pendingVotes = {}; // swipes on their way to the server, so a reply to an ea
 function apply(snap) {
   const data = {
     recipes: snap?.recipes || [], plan: snap?.plan || [], checks: snap?.checks || [], extras: snap?.extras || [], updated: snap?.updated || null,
-    swipe: snap?.swipe || previewSwipe(snap),
+    swipe: snap?.swipe || previewSwipe(snap), group: hasApi() ? snap?.group || null : { id: 1, name: 'Home', owner: true },
   };
   if (hasApi()) storeJson(CACHE, data);
-  set({ ...data, checks: withPending(data.checks), swipe: { ...data.swipe, mine: { ...data.swipe.mine, ...pendingVotes } }, loading: false, error: null });
+  set({ ...data, checks: withPending(data.checks), swipe: { ...data.swipe, mine: { ...data.swipe.mine, ...pendingVotes } }, loading: false, locked: false, error: null });
+}
+
+// A different PIN can mean a different group: drop everything this phone remembers of the old one.
+let refused = null; // the last PIN the server turned down; don't keep asking with it
+function checkKitchen() {
+  const { pin } = get();
+  if (read('cachePin') === pin) return;
+  if (read('cachePin') != null) {
+    storeJson(CACHE, null); storeJson(PENDING, null); store('viewing', null);
+    pending = {}; pendingVotes = {};
+    set({ group: null, recipes: [], plan: [], checks: [], extras: [], viewing: null, draft: null, loading: true });
+  }
+  store('cachePin', pin || null);
 }
 
 export async function load() {
+  if (hasApi()) {
+    if (get().settingsOpen) return; // the PIN may be half typed
+    checkKitchen();
+    const { pin } = get();
+    if (!pin || pin === refused) { set({ loading: false, locked: true, error: pin ? get().error : null }); return; }
+  }
   if (!get().recipes.length) {
     const cached = hasApi() ? readJson(CACHE) : null;
     if (cached) apply(cached);
@@ -57,8 +78,9 @@ export async function load() {
   try {
     if (hasApi()) {
       await flush();
-      const snap = await call('GET', `/api/kitchen?me=${encodeURIComponent(get().name)}`);
-      if (started === writes) apply(snap);
+      const { pin, name, push } = get();
+      const snap = await call('POST', '/api/kitchen', { pin, addedBy: name, endpoint: push.endpoint });
+      if (started === writes && pin === get().pin) apply(snap);
     } else {
       const sample = await fetchSnapshot();
       const saved = readJson(PREVIEW);
@@ -68,6 +90,11 @@ export async function load() {
       apply(saved || sample);
     }
   } catch (e) {
+    if (e.status === 401) {
+      refused = get().pin;
+      storeJson(CACHE, null);
+      set({ group: null, recipes: [], plan: [], checks: [], extras: [], locked: true });
+    }
     set({ loading: false, error: e.message });
   }
 }
@@ -91,6 +118,19 @@ async function write(method, path, body, change, before) {
   apply(res);
   return res;
 }
+
+// ---------- Groups ----------
+// Group 1 only. In preview mode the list is pretend and lasts until the page is closed.
+
+let pretend = [{ id: 1, name: 'Home', recipes: 6 }];
+const groupCall = (path, body, stub) => (hasApi() ? call('POST', path, { ...body, pin: requirePin() }) : Promise.resolve(stub()));
+const pretendPin = () => `basil-lemon-toast-${1000 + Math.floor(Math.random() * 9000)}`;
+export const listGroups = () => groupCall('/api/groups/list', {}, () => ({ groups: pretend }));
+export const createGroup = (name) => groupCall('/api/groups', { name }, () => {
+  pretend = [...pretend, { id: pretend.length + 1, name, recipes: 0 }];
+  return { groups: pretend, code: pretendPin() };
+});
+export const newGroupPin = (id) => groupCall(`/api/groups/${id}/code`, {}, () => ({ groups: pretend, code: pretendPin() }));
 
 // ---------- Recipes ----------
 

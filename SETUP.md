@@ -40,7 +40,7 @@ npx wrangler secret put VAPID_PRIVATE_KEY
 npx wrangler secret put ANTHROPIC_API_KEY
 ```
 
-- `APP_PIN`: a PIN the two of you share. Use something longer than 4 digits, since it also guards the AI key.
+- `APP_PIN`: your own group's PIN. Other couples get theirs from Settings in the app. Use something longer than 4 digits, since it also guards the AI key.
 - The two VAPID keys: printed by the first command.
 - `ANTHROPIC_API_KEY`: make one at https://platform.claude.com and set a low monthly spend limit there.
   You can skip it and add it later; website imports work without it.

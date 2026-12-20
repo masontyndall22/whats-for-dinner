@@ -42,10 +42,11 @@ export async function pushRoute(m, path, request, env) {
 }
 
 // Sends message to every subscribed device except skipEndpoint (the phone that made the change).
-export async function notifyAll(env, message, skipEndpoint) {
+// only: optional test on a push_subs row, to send to some devices, e.g. (s) => s.group_id === 2.
+export async function notifyAll(env, message, skipEndpoint, only) {
   if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) return;
   const { results } = await env.DB.prepare('SELECT * FROM push_subs').all();
-  await Promise.all(results.filter((s) => s.endpoint !== skipEndpoint).map(async (s) => {
+  await Promise.all(results.filter((s) => s.endpoint !== skipEndpoint && (!only || only(s))).map(async (s) => {
     const r = await sendPush(env, s, message).catch(() => ({ ok: false, status: 0 }));
     // 404/410 mean the device unsubscribed or the app was removed: forget it.
     if (r.status === 404 || r.status === 410) {
