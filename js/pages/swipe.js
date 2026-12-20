@@ -1,17 +1,20 @@
 // APP FILE: the full-screen deck, opened from This week. Drag a card or use the buttons: right = yes, left = no, up = super like.
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { deck, swipe, superLeft, recipeById, addToWeek, showMore } from '../state.js';
+import { deck, swipe, superLeft, recipeById, addToWeek, showMore, roundOf } from '../state.js';
 import { photo, run, showError, facts as factsText, fork, lockedNote } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
 import { showNameField } from './settings.js';
+import { showMatches } from './matches.js';
 
 const FAR = 95; // how far a drag must go to count, in pixels
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let shown = null;    // recipe id on the top card
 let dragging = false;
+let leaving = false; // a swiped card is on its way out
+export const cardInAir = () => dragging || leaving;
 let history = [];    // ids swiped since opening the app, for Undo
 
 // ---------- Cards ----------
@@ -80,6 +83,7 @@ function drag(el) {
     const way = lean(x, y);
     if (e.type === 'pointerup' && (way === 2 ? -y : Math.abs(x)) > FAR) { decide(way); return; }
     pose(el, 0, 0);
+    queueMicrotask(showMatches); // one may have waited for the card to land
     if (e.type === 'pointerup' && Math.hypot(x, y) < 8) el.querySelector('.card-info').click(); // a tap
     else render();
   };
@@ -95,14 +99,15 @@ async function decide(vote) {
   const el = $('swipe-deck').querySelector('.is-top');
   shown = null; // ignore more taps until the next card is up
   if (el && !calm()) {
+    leaving = true;
     el.classList.add('is-leaving');
     pose(el, vote === 2 ? 0 : (vote ? 1 : -1) * innerWidth * 1.2, vote === 2 ? -innerHeight : 40);
     await new Promise((r) => { setTimeout(r, 190); });
+    leaving = false;
   }
   history.push(id);
   try {
-    const match = await swipe(id, vote);
-    if (match) celebrate(match);
+    await swipe(id, vote);
   } catch (err) {
     history = history.filter((x) => x !== id);
     showError(err);
@@ -116,30 +121,17 @@ async function undo() {
   try { await swipe(id, null); } catch (err) { showError(err); }
 }
 
-let lastFocus = null;
-function closeMatch() { $('match').hidden = true; lastFocus?.focus?.({ preventScroll: true }); }
-function celebrate({ recipeId, added, bumped }) {
-  const r = recipeById(recipeId);
-  if (!r) return;
-  const out = recipeById(bumped)?.title;
-  const { plan, swipe: s } = get();
-  const set = added && !out && plan.length >= s.limit; // this one filled the week
-  const keep = h('button', { type: 'button', class: set ? 'btn-link' : 'btn-primary', onclick: closeMatch }, 'Keep swiping');
-  const week = h('button', { type: 'button', class: set ? 'btn-primary' : 'btn-link', onclick: () => { closeMatch(); go('week'); } }, 'See this week');
-  const first = set ? week : keep;
-  lastFocus = document.activeElement;
-  clear($('match')).append(photo(r, 'match-photo', true), h('div', { class: 'match-text' },
-    h('p', { text: 'You both want this' }), h('h2', { id: 'match-title', text: r.title }),
-    h('p', { class: 'match-note', text: !added ? 'Your week is full, so it’s saved as a backup.' : out ? `It’s on the menu. ${out} is now a backup.` : set ? `That’s ${plural(plan.length, 'dinner')}. Your week is set.` : 'It’s on this week’s menu.' }),
-    first, set ? keep : week));
-  $('match').hidden = false;
-  first.focus({ preventScroll: true });
-}
-
 // ---------- Page ----------
 
 function finished() {
   const { swipe: s, plan, recipes } = get();
+  const round = roundOf();
+  if (recipes.length && round.status !== 'open') {
+    const waiting = round.status === 'invited' && round.mine;
+    return [h('h2', { text: waiting ? 'Waiting for their picks' : round.status === 'invited' ? `${round.host} invited you` : 'Start with a few picks' }),
+      h('p', { text: waiting ? 'The deck opens as soon as they add theirs.' : 'Pick what sounds good, and the app fills in the rest of the deck.' }),
+      h('button', { type: 'button', class: waiting ? 'btn-ghost' : 'btn-primary', onclick: () => go(waiting ? 'week' : 'pick') }, waiting ? 'See this week' : 'Pick recipes')];
+  }
   const picks = s.together.map(recipeById).filter(Boolean);
   if (!recipes.length) return [h('h2', { text: 'Nothing to swipe yet' }), h('p', { text: 'Save a few recipes and they’ll show up here.' }), h('button', { type: 'button', class: 'btn-ghost', onclick: () => go('recipes') }, 'Go to recipes')];
   if (picks.length) {
@@ -199,7 +191,6 @@ export function initSwipe() {
   $('swipe-no').addEventListener('click', () => decide(0));
   $('swipe-yes').addEventListener('click', () => decide(1));
   $('swipe-super').addEventListener('click', () => decide(2));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('match').hidden) closeMatch(); });
   subscribe((s, patch) => { if (['recipes', 'plan', 'swipe', 'name', 'loading', 'locked'].some((k) => k in patch)) render(); });
   render();
 }

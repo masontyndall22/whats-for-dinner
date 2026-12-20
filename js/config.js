@@ -17,7 +17,7 @@ export const API_BASE = 'https://whats-for-dinner-api.caffiend.workers.dev';
 
 // VAPID public key from `node worker/gen-vapid.mjs`. Public by design; the private half lives only
 // in the Worker as a secret. Leave '' until the Worker is set up (notifications stay hidden).
-export const VAPID_PUBLIC_KEY = '';
+export const VAPID_PUBLIC_KEY = 'BNlFlhwpiToyu9noseqr7Ud6lxdg1oU2veOjnCT8Pl5FBzWjhAIfwfb75h3n9fHn7hhGbR97k1BVzhebggjnoKA';
 
 // Sample data used in preview mode only.
 export const DATA_URL = 'data.json';

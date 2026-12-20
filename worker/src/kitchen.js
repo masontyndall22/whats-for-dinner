@@ -32,7 +32,7 @@ const recipeToApi = (r, ratings) => ({
 });
 
 export async function snapshot(env, me) {
-  const { votes, limit, week: weekNo, cards } = await swipeData(env);
+  const { votes, limit, week: weekNo, round } = await swipeData(env);
   const [recipes, plan, checks, extras, ratings] = (await env.DB.batch([
     env.DB.prepare('SELECT * FROM recipes WHERE group_id = ? ORDER BY id').bind(env.group),
     env.DB.prepare(`SELECT * FROM plan WHERE ${MINE} ORDER BY id`).bind(env.group),
@@ -47,7 +47,7 @@ export async function snapshot(env, me) {
     group: await groupInfo(env),
     recipes: box,
     plan: week,
-    swipe: viewFor({ recipes: box, plan: week, votes, limit, week: weekNo, cards, me: keyOf(me) }),
+    swipe: viewFor({ recipes: box, plan: week, votes, limit, week: weekNo, round, me: keyOf(me) }),
     checks: checks.map((c) => c.item_key.slice(prefix(env).length)),
     extras: extras.map((e) => ({ id: e.id, title: e.title, addedBy: e.added_by })),
   };

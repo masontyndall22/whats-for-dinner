@@ -15,6 +15,7 @@ export async function planRoute(m, path, request, env, ctx) {
     env = await enter(request, body, env);
     await env.DB.batch([
       ...(await rolloverWork(env)),
+      env.DB.prepare('DELETE FROM rounds WHERE group_id = ?').bind(env.group),
       env.DB.prepare(`DELETE FROM votes WHERE ${MINE}`).bind(env.group),
       env.DB.prepare(`DELETE FROM plan WHERE ${MINE}`).bind(env.group),
       env.DB.prepare("DELETE FROM grocery_extras WHERE group_id = ? AND (? || 'extra:' || id) IN (SELECT item_key FROM grocery_checks)").bind(env.group, prefix(env)),

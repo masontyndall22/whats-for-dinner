@@ -14,9 +14,10 @@
 | groups | name, PIN (hash only) | group 1 is the owner's and uses the `APP_PIN` secret; only group 1 can make groups |
 | recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, image, addedBy | title unique; ingredients kept exactly as written |
 | plan | recipeId, day (0 = Sunday, null = any), servings | one running week; a recipe is on it once |
-| votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone |
+| votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone. `seen` = that person has been shown the match |
 | ratings | recipeId, rater (name), stars 1-5, cleanup 1-3 | one per person per recipe, kept for good; the app shows averages |
-| settings | dinners, week, cards | dinners a week needs (default 4), week number, cards in this week's deck |
+| rounds | host, picks, status invited/open, deck | one per group per week: the invite to swipe and the dealt deck |
+| settings | dinners, week | dinners a week needs (default 4), week number |
 | grocery_checks | item key | key includes the amount, so needing more un-ticks an item |
 | grocery_extras | title, addedBy | things no recipe asks for |
 
@@ -56,12 +57,17 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 ## Swiping (js/match.js holds every rule; the Worker imports it too)
 
+- **Starting the week** (worker/src/rounds.js): one person picks up to 10 and invites; the other sees how many, not which, and adds up to 10. The app fills the deck to 20 and both can swipe at once. Picks count as yes votes, so your own picks aren't in your deck. If both invite at once, the second joins the first.
+- Anything can be picked, even a recipe sitting out. One pick can be the super like. The host can remind, or cancel until it's accepted. Picking none is fine.
+- Dealt cards are shuffled so position doesn't give a pick away; last week's backups come first.
+- **Match screens:** the server lists matches each person hasn't seen (`unseen`), so it doesn't matter who swiped last. Shown on Recipes, This week and Swipe, never mid-drag. Several at once share one screen.
+- `settleWeek()` checks for room as it saves, then looks again, so two phones can't overfill the week. Keep it that way.
 - A match = a yes from two different names. It joins the week if there's room, else it's a backup.
 - Super like: one each per week. It still needs the other person's yes. On a full week it takes the spot of the newest regular match.
 - Meals added by hand, or given a day, are never bumped.
 - Taking a meal off votes it down for the week, and the top backup moves up.
 - Start a new week opens a rating screen, then clears votes. That week's dinners sit out of the next week's deck.
-- The deck is 20 cards, the same for both. "Show more" deals 20 more to both. Order: last week's backups, then up to 12 recipes you haven't both swiped (oldest first), then the rest by stars and time since you had it.
+- "Show more" deals 20 more to both. The app fills the deck in this order: last week's backups, then up to 12 recipes you haven't both swiped (oldest first), then the rest by stars and time since you had it.
 - Both pass on a recipe 3 weeks running: it sits out 4 weeks. Averaging 2 stars or less: out of the deck, still in Recipes.
 - A recipe only one person liked gets no special place, because that would give the vote away.
 - Backups go back in the deck to swipe again. They don't join the new menu by themselves (decided 2026-12-19).
@@ -69,6 +75,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 ## Notifications
 
+- An invite, a reminder, and "they're in, time to swipe" → the other phone.
 - A match → the other phone (the one swiping sees it on screen).
 - New recipe, or a meal added to this week → every other subscribed phone.
 
@@ -96,3 +103,4 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 ## Database migrations run
 
 - 0002_groups.sql: run it before deploying app v6.
+- 0003_swipe_invites.sql: run it before deploying app v11.
