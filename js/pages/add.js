@@ -4,6 +4,7 @@ import { get, subscribe } from '../store.js';
 import { importRecipe, saveRecipe, deleteRecipe, setDraft, view, shrinkPhoto, findLink } from '../state.js';
 import { norm } from '../format.js';
 import { confirmTap, run } from '../ui.js';
+import { lineEditor, showLines } from '../lines.js';
 import { go } from '../nav.js';
 import { showPinField } from './settings.js';
 
@@ -34,6 +35,7 @@ function fill(draft) {
   $('minutes').value = d.minutes || '';
   $('ingredients').value = (d.ingredients || []).join('\n');
   $('steps').value = (d.steps || []).join('\n');
+  showLines();
   $('note').value = d.note || '';
   image = d.id ? undefined : d.image || '';
   showPhoto(d.id && d.image ? d.photoSrc || d.image : d.image);
@@ -89,6 +91,8 @@ async function onSubmit(e) {
 }
 
 export function initAdd(photoUrl) {
+  lineEditor('ingredients', { one: 'Ingredient', hints: ['1 lb ground beef'] });
+  lineEditor('steps', { one: 'Step', hints: ['Brown the beef'], numbered: true });
   $('recipe-form').addEventListener('submit', onSubmit);
   $('import-form').addEventListener('submit', (e) => { e.preventDefault(); onImport($('import-text').value); });
   $('import-paste').addEventListener('click', onPaste);
@@ -106,6 +110,8 @@ export function initAdd(photoUrl) {
     if (id && await run($('delete'), () => deleteRecipe(id), 'Recipe deleted')) go('recipes');
   });
   subscribe((s, patch) => { if ('draft' in patch) fill(s.draft && { ...s.draft, photoSrc: photoUrl(s.draft) }); });
+  // The page is still hidden when the route changes; wait until it's on screen.
+  subscribe((s, patch) => { if (patch.route === 'add') requestAnimationFrame(showLines); });
   fill(null);
 
   // Android: sharing a page or TikTok to the installed app opens it with ?text= or ?url=.
