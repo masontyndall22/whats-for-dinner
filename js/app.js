@@ -12,6 +12,7 @@ import { initSwipe } from './pages/swipe.js';
 import { initWeek } from './pages/week.js';
 import { initGroceries } from './pages/groceries.js';
 import { initAlerts } from './pages/alerts.js';
+import { initGroups } from './pages/groups.js';
 import { initSettings } from './pages/settings.js';
 
 if ('serviceWorker' in navigator) {
@@ -20,7 +21,16 @@ if ('serviceWorker' in navigator) {
 
 $('app-name').textContent = APP_NAME;
 // The header and spacing change with the page, so styles can see which one is open.
-subscribe((s, patch) => { if ('name' in patch) load(); }); // swipes belong to a name
+// A new name or group PIN changes what there is to show. Wait for Settings to close: the PIN is saved as it's typed.
+let opened = { name: get().name, pin: get().pin };
+subscribe((s, patch) => {
+  if (patch.settingsOpen !== false || (opened.name === s.name && opened.pin === s.pin)) return;
+  opened = { name: s.name, pin: s.pin };
+  load();
+});
+// Turning on notifications: load() tells the server which group this phone belongs to.
+let endpoint = null;
+subscribe((s, patch) => { if ('push' in patch && s.push.endpoint !== endpoint) { endpoint = s.push.endpoint; if (endpoint) load(); } });
 subscribe((s, patch) => { if ('route' in patch) document.body.dataset.route = s.route; });
 
 initRecipes();
@@ -30,6 +40,7 @@ initSwipe();
 initWeek();
 initGroceries();
 initSettings();
+initGroups();
 initAlerts();
 initNav();
 load();

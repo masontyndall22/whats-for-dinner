@@ -5,12 +5,13 @@
 - **Worker:** https://whats-for-dinner-api.caffiend.workers.dev
 - **Database:** whats-for-dinner-db (Cloudflare D1)
 - **What it's for:** save recipes from websites and TikTok without the life story, plan the week's dinners, and get one combined grocery list.
-- **Who uses it:** two people, on their phones.
+- **Who uses it:** couples, on their phones. Each couple is a group with its own PIN and its own kitchen.
 
 ## Data
 
 | Entity | Fields | Rules |
 |--------|--------|-------|
+| groups | name, PIN (hash only) | group 1 is the owner's and uses the `APP_PIN` secret; only group 1 can make groups |
 | recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, image, addedBy | title unique; ingredients kept exactly as written |
 | plan | recipeId, day (0 = Sunday, null = any), servings | one running week; a recipe is on it once |
 | votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone |
@@ -19,7 +20,18 @@
 | grocery_checks | item key | key includes the amount, so needing more un-ticks an item |
 | grocery_extras | title, addedBy | things no recipe asks for |
 
-`GET /api/kitchen` returns all of it, and every write returns the same shape.
+`POST /api/kitchen` returns all of it for one group, and every write returns the same shape.
+
+## Groups (worker/src/groups.js): read before touching any query
+
+- Unlike the template, **reading needs the PIN too**, because the PIN says whose kitchen to open.
+- Every route starts with `env = await enter(request, body, env)`, never `checkPin()`. Then `env.group` is the group's id.
+- **Every query must be limited to the group:** `group_id = ?` on recipes, grocery_checks, grocery_extras and push_subs; the `MINE` condition on plan, votes, ratings and recipe_images.
+- `title_key`, `item_key` and `settings.name` carry `prefix(env)` so two groups can use the same value.
+- Use `notifyGroup()`, not `notifyAll()`.
+- Photos are served without a PIN, but only at their exact `?v=` address.
+- 30 wrong PINs an hour from one address locks that address out until the next hour. 40 imports a day per group.
+- Next: a Share button that lets another group add a **copy** of a recipe.
 
 ## Tabs
 
@@ -68,4 +80,4 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 ## Database migrations run
 
-- None yet (fresh install from schema.sql).
+- 0002_groups.sql: run it before deploying app v6.

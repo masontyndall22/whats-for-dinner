@@ -6,8 +6,9 @@
 //
 // Order of attempts: the page's own recipe data (schema.org JSON-LD, which most recipe sites publish)
 // -> the AI, if ANTHROPIC_API_KEY is set -> hand the raw text back and let the phone split it up.
-import { fail, json, readBody, checkPin, norm } from './lib.js';
+import { fail, json, readBody, norm } from './lib.js';
 import { readRecipe } from './ai.js';
+import { enter, countImport } from './groups.js';
 
 const MAX_PAGE = 4_000_000;
 const MAX_IMAGE = 12_000_000;
@@ -16,7 +17,7 @@ const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; WhatsForDinner/1.0; pe
 export async function importRoute(m, path, request, env) {
   if (m !== 'POST' || !path.startsWith('/api/import')) return null;
   const body = await readBody(request);
-  checkPin(body, env);
+  env = await enter(request, body, env);
 
   if (path === '/api/import/image') {
     const res = await get(safeUrl(body.url), 'image/*');
@@ -26,6 +27,7 @@ export async function importRoute(m, path, request, env) {
     return new Response(res.body, { headers: { 'Content-Type': type } });
   }
   if (path !== '/api/import') return null;
+  await countImport(env);
 
   if (body.text) return json(await fromText(env, String(body.text).slice(0, 30_000), {}));
   const url = safeUrl(body.url);

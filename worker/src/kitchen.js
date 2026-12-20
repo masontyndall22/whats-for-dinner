@@ -1,16 +1,23 @@
 // APP FILE: the one snapshot every screen is drawn from.
 //
-//   GET /api/kitchen?me=<name>   {recipes, plan, checks, extras, swipe, updated}   (no PIN: reads are public)
+//   POST /api/kitchen   {pin, addedBy, endpoint?}  ->  {group, recipes, plan, checks, extras, swipe, updated}
+//   A POST so the PIN never sits in an address. Reading needs the PIN too: it says whose kitchen to open.
 //   swipe holds only what that person may see (js/match.js, viewFor).
 //
 // Every write in recipes.js, plan.js and groceries.js returns this same shape.
-import { json, keyOf } from './lib.js';
+import { fail, json, readBody, keyOf } from './lib.js';
+import { enter, groupInfo, prefix, MINE } from './groups.js';
 import { swipeData } from './swipe.js';
 import { viewFor } from '../../js/match.js';
 
 export async function kitchenRoute(m, path, request, env) {
-  if (m === 'GET' && path === '/api/kitchen') return json({ ok: true, ...(await snapshot(env, new URL(request.url).searchParams.get('me'))) });
-  return null;
+  if (path !== '/api/kitchen') return null;
+  if (m !== 'POST') fail(400, 'This app has been updated. Close it fully and open it again.');
+  const body = await readBody(request);
+  env = await enter(request, body, env);
+  // A subscribed phone gets the notifications of whichever group it last opened.
+  if (body.endpoint) await env.DB.prepare('UPDATE push_subs SET group_id = ? WHERE endpoint = ? AND group_id != ?').bind(env.group, String(body.endpoint), env.group).run();
+  return json({ ok: true, ...(await snapshot(env, body.addedBy)) });
 }
 
 const list = (s) => { try { const a = JSON.parse(s); return Array.isArray(a) ? a : []; } catch { return []; } };
@@ -27,20 +34,21 @@ const recipeToApi = (r, ratings) => ({
 export async function snapshot(env, me) {
   const { votes, limit, week: weekNo, cards } = await swipeData(env);
   const [recipes, plan, checks, extras, ratings] = (await env.DB.batch([
-    env.DB.prepare('SELECT * FROM recipes ORDER BY id'),
-    env.DB.prepare('SELECT * FROM plan ORDER BY id'),
-    env.DB.prepare('SELECT item_key FROM grocery_checks'),
-    env.DB.prepare('SELECT * FROM grocery_extras ORDER BY id'),
-    env.DB.prepare('SELECT * FROM ratings ORDER BY rater'),
+    env.DB.prepare('SELECT * FROM recipes WHERE group_id = ? ORDER BY id').bind(env.group),
+    env.DB.prepare(`SELECT * FROM plan WHERE ${MINE} ORDER BY id`).bind(env.group),
+    env.DB.prepare('SELECT item_key FROM grocery_checks WHERE group_id = ?').bind(env.group),
+    env.DB.prepare('SELECT * FROM grocery_extras WHERE group_id = ? ORDER BY id').bind(env.group),
+    env.DB.prepare(`SELECT * FROM ratings WHERE ${MINE} ORDER BY rater`).bind(env.group),
   ])).map((r) => r.results);
   const week = plan.map((p) => ({ id: p.id, recipeId: p.recipe_id, day: p.day, servings: p.servings, via: p.via, addedBy: p.added_by }));
   const box = recipes.map((r) => recipeToApi(r, ratings));
   return {
     updated: new Date().toISOString(),
+    group: await groupInfo(env),
     recipes: box,
     plan: week,
     swipe: viewFor({ recipes: box, plan: week, votes, limit, week: weekNo, cards, me: keyOf(me) }),
-    checks: checks.map((c) => c.item_key),
+    checks: checks.map((c) => c.item_key.slice(prefix(env).length)),
     extras: extras.map((e) => ({ id: e.id, title: e.title, addedBy: e.added_by })),
   };
 }

@@ -2,3 +2,6 @@ node_modules/
 .wrangler/
 worker/.dev.vars
 .DS_Store
+
+# Database backups: never commit these, the repo is public
+*backup*.sql

@@ -2,7 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { groceries, tick, addExtra, removeExtra } from '../state.js';
-import { run } from '../ui.js';
+import { run, lockedNote } from '../ui.js';
 import { norm } from '../format.js';
 
 function row({ key, name, amount, from, extraId }, checks) {
@@ -16,7 +16,7 @@ function row({ key, name, amount, from, extraId }, checks) {
 }
 
 function render() {
-  const { checks, extras, loading } = get();
+  const { checks, extras, loading, locked } = get();
   const items = groceries();
   const extra = extras.map((e) => ({ key: `extra:${e.id}`, name: e.title, amount: '', extraId: e.id }));
   const groups = new Map();
@@ -28,6 +28,7 @@ function render() {
   $('grocery-sub').textContent = !all.length ? '' : left ? `${left} of ${all.length} left to get` : 'Everything’s in the cart';
 
   const box = clear($('grocery-list'));
+  if (locked) { box.append(lockedNote()); return; }
   if (!all.length && !loading) box.append(h('p', { class: 'empty', text: 'Add meals to This week and their ingredients show up here, already combined.' }));
   for (const [aisle, list] of groups) {
     box.append(h('section', { class: 'aisle' },
@@ -43,6 +44,6 @@ export function initGroceries() {
     if (!title) return;
     if (await run($('extra-add'), () => addExtra(title))) { $('extra').value = ''; $('extra').focus(); }
   });
-  subscribe((s, patch) => { if (['plan', 'recipes', 'checks', 'extras', 'loading'].some((k) => k in patch)) render(); });
+  subscribe((s, patch) => { if (['plan', 'recipes', 'checks', 'extras', 'loading', 'locked'].some((k) => k in patch)) render(); });
   render();
 }

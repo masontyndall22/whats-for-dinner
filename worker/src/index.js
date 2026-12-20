@@ -3,6 +3,7 @@
  * (wrangler bundles the imports below on deploy).
  *
  *   src/index.js   this router                          (APP FILE: add one line per entity)
+ *   src/groups.js  whose kitchen is this? PIN -> group  (APP FILE: every route calls enter())
  *   src/kitchen.js the snapshot every write returns     (APP FILE)
  *   src/recipes.js, plan.js, groceries.js, swipe.js, import.js (APP FILES, one per feature)
  *   src/ai.js      reads recipes from messy text        (APP FILE, optional key)
@@ -14,6 +15,7 @@
  */
 import { json, fail, corsHeaders } from './lib.js';
 import { pushRoute } from './push.js';
+import { groupsRoute } from './groups.js';
 import { kitchenRoute } from './kitchen.js';
 import { recipesRoute } from './recipes.js';
 import { planRoute } from './plan.js';
@@ -22,7 +24,7 @@ import { swipeRoute } from './swipe.js';
 import { importRoute } from './import.js';
 
 // Add new entities here, e.g. import { notesRoute } from './notes.js'; then append notesRoute.
-const ROUTES = [kitchenRoute, recipesRoute, planRoute, groceriesRoute, swipeRoute, importRoute, pushRoute];
+const ROUTES = [groupsRoute, kitchenRoute, recipesRoute, planRoute, groceriesRoute, swipeRoute, importRoute, pushRoute];
 
 export default {
   async fetch(request, env, ctx) {

@@ -162,9 +162,22 @@
         <input data-el="my-name" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="e.g. Sam">
       </label>
       <label class="field">
-        <span>PIN <em>(needed to save)</em></span>
+        <span>Group PIN</span>
         <input type="password" data-el="pin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Letters or numbers">
       </label>
+      <div class="groups">
+        <p class="fine" data-el="group-name"></p>
+        <div data-el="groups-admin" hidden>
+          <span class="alerts-title">Groups</span>
+          <p class="fine">Make a group for another couple. They get their own recipes, swipes and lists.</p>
+          <form class="toolbar" data-el="group-form">
+            <input class="search" data-el="group-new" maxlength="40" placeholder="Group name, e.g. The Smiths" aria-label="New group name" autocomplete="off">
+            <button type="submit" class="btn-ghost" data-el="group-add">Create</button>
+          </form>
+          <div class="group-fresh" data-el="group-fresh" hidden></div>
+          <ul class="group-list" data-el="group-list"></ul>
+        </div>
+      </div>
       <div class="alerts">
         <span class="alerts-title">Notifications</span>
         <p data-el="push-status">Checking…</p>
