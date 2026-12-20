@@ -35,9 +35,11 @@
 
 ## Tabs
 
-- **Recipes:** search, add to this week with +. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
-- **Swipe:** one recipe at a time. Right = yes, left = no, up = super like. Pick how many dinners the week needs.
-- **This week:** day and servings per meal, Start a new week.
+Three tabs. The top bar shows the page's name, then + (add a recipe) and the bell, on every tab.
+
+- **Recipes:** search, the next dinner, then every recipe; + on a photo adds it to this week. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
+- **This week:** the dinners picked. "…" on a meal opens its day, servings and remove. Tap "2 of 3 dinners picked" to change how many the week needs. Start a new week.
+  - **Swipe** (`#swipe`, no tab): full screen, opened from the "more to pick" card, or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
 - **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored.
 
 ## Demo
@@ -82,6 +84,9 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - 2026-12-19: amounts round up to the next kitchen fraction. Units that don't convert are listed side by side.
 - 2026-12-19: dine-out options are a list they add to, not a live nearby search.
 - 2026-12-19: ticks made without signal are kept on the phone and sent later.
+
+- 2026-12-19: three tabs, not four. Swipe is a full-screen page inside This week, and Add sits in the top bar next to the bell.
+- 2026-12-19: Recipes shows the library first, with the next dinner as a small row instead of a big photo.
 
 ## Database migrations run
 

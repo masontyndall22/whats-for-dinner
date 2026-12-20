@@ -19,7 +19,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-$('app-name').textContent = APP_NAME;
+// The top bar names the open page.
+const TITLES = { recipes: 'Recipes', week: 'This week', groceries: 'Groceries' };
 // The header and spacing change with the page, so styles can see which one is open.
 // A new name or group PIN changes what there is to show. Wait for Settings to close: the PIN is saved as it's typed.
 let opened = { name: get().name, pin: get().pin };
@@ -31,7 +32,10 @@ subscribe((s, patch) => {
 // Turning on notifications: load() tells the server which group this phone belongs to.
 let endpoint = null;
 subscribe((s, patch) => { if ('push' in patch && s.push.endpoint !== endpoint) { endpoint = s.push.endpoint; if (endpoint) load(); } });
-subscribe((s, patch) => { if ('route' in patch) document.body.dataset.route = s.route; });
+subscribe((s, patch) => { if (!('route' in patch)) return;
+  document.body.dataset.route = s.route;
+  $('app-name').textContent = TITLES[s.route] || APP_NAME;
+});
 
 // The strip across the top while the demo kitchen is open.
 const showDemo = () => { $('demo-bar').hidden = !isDemo(); document.body.classList.toggle('is-demo', isDemo()); };

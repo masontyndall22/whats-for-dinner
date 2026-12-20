@@ -7,6 +7,7 @@ import { confirmTap, run } from '../ui.js';
 import { go } from '../nav.js';
 import { showPinField } from './settings.js';
 
+let from = 'recipes'; // the tab to go back to
 let image; // undefined = leave as it is, '' = none, data URL = new photo
 
 function msg(name, text, kind = '') {
@@ -91,7 +92,8 @@ export function initAdd(photoUrl) {
   $('recipe-form').addEventListener('submit', onSubmit);
   $('import-form').addEventListener('submit', (e) => { e.preventDefault(); onImport($('import-text').value); });
   $('import-paste').addEventListener('click', onPaste);
-  $('add-back').addEventListener('click', () => { const id = get().draft?.id; setDraft(null); msg('import-msg', ''); go(id ? 'recipe' : 'recipes'); });
+  $('add-back').addEventListener('click', () => { const id = get().draft?.id; setDraft(null); msg('import-msg', ''); go(id ? 'recipe' : from); });
+  $('add-open').addEventListener('click', () => { from = get().route; setDraft(null); go('add'); });
   $('photo-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
