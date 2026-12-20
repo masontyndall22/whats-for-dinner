@@ -2,7 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { view, planned, nextMeal, addToWeek, removeFromWeek } from '../state.js';
-import { photo, run, offMessage, facts, fork, lockedNote } from '../ui.js';
+import { photo, taggedPhoto, run, offMessage, facts, fork, lockedNote } from '../ui.js';
 import { keyOf } from '../format.js';
 import { summary } from '../match.js';
 import { usedTags, hasTag } from '../tags.js';
@@ -43,7 +43,7 @@ function card(r) {
   const meal = planned(r.id);
   return h('li', { class: 'recipe-card' },
     h('button', { type: 'button', class: 'recipe-open', onclick: () => { view(r.id); go('recipe'); } },
-      photo(r),
+      taggedPhoto(r, tag),
       h('span', { class: 'recipe-title', text: r.title }),
       h('span', { class: 'recipe-time', text: facts(r, false) })),
     h('button', {

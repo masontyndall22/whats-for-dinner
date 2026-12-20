@@ -38,11 +38,20 @@ export function confirmTap(btn, label, armed, action) {
 export const offMessage = (movedUp) => (movedUp ? `${movedUp} moves up from your backups` : 'Off this week’s menu');
 
 export const minutesText = (m) => (!m ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`);
+// A recipe's photo for the grids, with its tag in the corner: "Blackstone", or "Blackstone +1" when there are more.
+// first: the tag to name when the list is filtered by one.
+export function taggedPhoto(r, first) {
+  const tags = r.tags || [];
+  const name = tags.find((t) => t === first) || tags[0];
+  return h('span', { class: 'photo-box' }, photo(r), name ? h('span', { class: 'photo-tag' },
+    h('span', { text: name }), tags.length > 1 ? h('span', { class: 'photo-tag-more', 'aria-label': `and ${tags.length - 1} more`, text: `+${tags.length - 1}` }) : null) : null);
+}
+
 const CLEANUP = ['', 'Easy', 'Medium', 'Hard'];
 // "45 min, 4.5 stars, easy cleanup, Crockpot"
-export function facts(r, long = true) {
+export function facts(r, long = true, withTags = long) {
   const { stars, cleanup } = summary(r.ratings);
-  return [minutesText(r.minutes), stars && `${stars} ${stars === 1 ? 'star' : 'stars'}`, long && cleanup && `${CLEANUP[cleanup].toLowerCase()} cleanup`, ...(long ? r.tags || [] : [])].filter(Boolean).join(', ');
+  return [minutesText(r.minutes), stars && `${stars} ${stars === 1 ? 'star' : 'stars'}`, long && cleanup && `${CLEANUP[cleanup].toLowerCase()} cleanup`, ...(withTags ? r.tags || [] : [])].filter(Boolean).join(', ');
 }
 
 // Stars and cleanup for one recipe. Each tap saves; tapping the same one again clears it.

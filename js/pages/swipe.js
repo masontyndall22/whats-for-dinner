@@ -26,7 +26,8 @@ function card(r, top) {
     photo(r, 'card-photo', true),
     h('div', { class: 'card-text' },
       r.carry ? h('p', { class: 'why', text: 'You both liked this last week' }) : !r.seen ? h('p', { class: 'why', text: 'New recipe' }) : null,
-      h('h2', { text: r.title }), h('p', { text: factsText(r) })),
+      h('h2', { text: r.title }), h('p', { text: factsText(r, true, false) }),
+      r.tags?.length ? h('div', { class: 'card-tags' }, r.tags.map((t) => h('span', { text: t }))) : null),
     facts,
     h('b', { class: 'stamp yes', text: 'Sounds good' }), h('b', { class: 'stamp no', text: 'Not this week' }), h('b', { class: 'stamp super', text: 'Super like' }));
   if (top) {
