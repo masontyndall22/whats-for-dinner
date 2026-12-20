@@ -13,7 +13,7 @@ const SHELL = [
   'js/grocery.js', 'js/match.js', 'js/ui.js',
   'js/pages/recipes.js', 'js/pages/recipe.js', 'js/pages/add.js', 'js/pages/week.js', 'js/pages/swipe.js', 'js/pages/groceries.js', 'js/pages/groups.js',
   'js/pages/alerts.js', 'js/pages/settings.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon-180.png',
+  'icons/favicon-48.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon-180.png',
 ];
 
 self.addEventListener('install', (e) => {

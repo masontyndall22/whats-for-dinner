@@ -80,6 +80,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-19: no Walmart aisle lookup (no official access) and no aisle learning; idea dropped.
 - 2026-12-19: look is "Service" (option B): graphite, photo-led, edge to edge, ice-blue accent, Geist. Sharp and modern, nothing childlike.
+- 2026-12-19: logo is W4D with a four-tine fork as the "4", white with an ice-blue fork on graphite. Files in `brand/`; the app icon is the fork alone, and the browser-tab icon has three tines so it stays clear when tiny.
 - 2026-12-19: no week dates, just one running menu with Start a new week.
 - 2026-12-19: amounts round up to the next kitchen fraction. Units that don't convert are listed side by side.
 - 2026-12-19: dine-out options are a list they add to, not a live nearby search.
