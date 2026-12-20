@@ -49,9 +49,9 @@ export function taggedPhoto(r, first) {
 
 const CLEANUP = ['', 'Easy', 'Medium', 'Hard'];
 // "45 min, 4.5 stars, easy cleanup, Crockpot"
-export function facts(r, long = true) {
+export function facts(r, long = true, withTags = long) {
   const { stars, cleanup } = summary(r.ratings);
-  return [minutesText(r.minutes), stars && `${stars} ${stars === 1 ? 'star' : 'stars'}`, long && cleanup && `${CLEANUP[cleanup].toLowerCase()} cleanup`, ...(long ? r.tags || [] : [])].filter(Boolean).join(', ');
+  return [minutesText(r.minutes), stars && `${stars} ${stars === 1 ? 'star' : 'stars'}`, long && cleanup && `${CLEANUP[cleanup].toLowerCase()} cleanup`, ...(withTags ? r.tags || [] : [])].filter(Boolean).join(', ');
 }
 
 // Stars and cleanup for one recipe. Each tap saves; tapping the same one again clears it.
