@@ -49,6 +49,21 @@ body:is([data-route="recipe"], [data-route="add"], [data-route="swipe"]) .topbar
 .topbar h1 { font-size: 30px; line-height: 1.1; letter-spacing: -.035em; white-space: nowrap; }
 .topbar-right { display: flex; gap: 4px; }
 
+/* Logo. Every other svg is outlined, so the fork sets its own fill. Dark backgrounds only. */
+.fork { width: auto; height: 1em; fill: var(--accent); stroke: none; }
+.wordmark { display: flex; align-items: center; gap: .28em; font-size: 26px; }
+.wordmark .fork { height: 1.12em; }
+.fork-mark { display: block; margin-bottom: 14px; }
+.fork-mark .fork { display: block; height: 60px; margin: 0 auto; }
+.logo { display: block; width: min(240px, 64vw); height: auto; margin: 0 auto; }
+.splash { position: fixed; inset: 0; display: grid; place-items: center; animation: fade .3s ease-out .25s backwards; }
+body.is-opening .page:not([data-page="add"]), body[data-route="add"] .splash { display: none !important; }
+body:is(.is-opening, .is-locked) :is(.topbar h1, [data-el="add-open"]) { visibility: hidden; }
+body.is-locked main :is(.toolbar, .add-row, .alert-banner) { display: none; }
+.empty.welcome { padding: 12dvh 12px 40px; }
+.welcome .logo { margin-bottom: 44px; }
+.welcome .btn-ghost { margin: 4px 0 18px; color: var(--text); }
+
 main { max-width: 680px; margin: 0 auto; padding: 0 20px; }
 .page-head { padding: 12px 0 16px; }
 h1 { font-size: 36px; line-height: 1.02; font-weight: 600; letter-spacing: -.04em; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }

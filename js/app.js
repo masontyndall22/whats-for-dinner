@@ -1,6 +1,5 @@
 // Entry point: register the service worker, wire pages, load data.
 // Add a new page: import its init function and call it below, before initNav().
-import { APP_NAME } from './config.js';
 import { $ } from './dom.js';
 import { initNav } from './nav.js';
 import { get, subscribe } from './store.js';
@@ -19,8 +18,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-// The top bar names the open page.
-const TITLES = { recipes: 'Recipes', week: 'This week', groceries: 'Groceries' };
+// The top bar names the open page. Recipes, the home tab, shows the wordmark instead.
+const TITLES = { week: 'This week', groceries: 'Groceries' };
 // The header and spacing change with the page, so styles can see which one is open.
 // A new name or group PIN changes what there is to show. Wait for Settings to close: the PIN is saved as it's typed.
 let opened = { name: get().name, pin: get().pin };
@@ -34,8 +33,22 @@ let endpoint = null;
 subscribe((s, patch) => { if ('push' in patch && s.push.endpoint !== endpoint) { endpoint = s.push.endpoint; if (endpoint) load(); } });
 subscribe((s, patch) => { if (!('route' in patch)) return;
   document.body.dataset.route = s.route;
-  $('app-name').textContent = TITLES[s.route] || APP_NAME;
+  const title = TITLES[s.route];
+  $('wordmark').hidden = Boolean(title);
+  $('page-title').hidden = !title;
+  $('page-title').textContent = title || '';
 });
+
+// The full logo stands in for the page while the kitchen first loads, and greets anyone who hasn't entered a PIN.
+const showOpening = () => {
+  const { loading, locked, recipes } = get();
+  const opening = loading && !locked && !recipes.length;
+  $('splash').hidden = !opening;
+  document.body.classList.toggle('is-opening', opening);
+  document.body.classList.toggle('is-locked', locked);
+};
+subscribe((s, patch) => { if (['loading', 'locked', 'recipes'].some((k) => k in patch)) showOpening(); });
+showOpening();
 
 // The strip across the top while the demo kitchen is open.
 const showDemo = () => { $('demo-bar').hidden = !isDemo(); document.body.classList.toggle('is-demo', isDemo()); };

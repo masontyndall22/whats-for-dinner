@@ -4,10 +4,10 @@
 //  1. Bump VERSION on EVERY front-end change (any file in SHELL), or installed phones keep the old copy.
 //  2. Every file the app loads must be listed in SHELL, or the app breaks offline.
 //  3. A missing SHELL file makes install fail completely, so keep this list exact.
-const VERSION = 'whats-for-dinner-v8';
+const VERSION = 'whats-for-dinner-v9';
 const APP_NAME = 'What’s For Dinner'; // default notification title
 const SHELL = [
-  './', 'index.html', 'styles.css', 'manifest.json',
+  './', 'index.html', 'styles.css', 'manifest.json', 'brand/logo.svg',
   'js/app.js', 'js/config.js', 'js/dom.js', 'js/format.js', 'js/nav.js',
   'js/api.js', 'js/push.js', 'js/store.js', 'js/state.js',
   'js/grocery.js', 'js/match.js', 'js/ui.js',

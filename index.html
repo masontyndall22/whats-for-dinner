@@ -17,12 +17,17 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- The fork from the logo, drawn once. Use it with <svg class="fork" viewBox="0 0 145 240"><use href="#fork"/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fork" viewBox="0 0 145 240"><path d="M0.00 6.90A6.90 6.90 0 0 1 6.90 0.00L8.59 0.00A6.90 6.90 0 0 1 15.47 6.39L22.17 97.46A4.90 4.90 0 0 0 27.05 102.00L27.78 102.00A4.90 4.90 0 0 0 32.67 97.28L36.01 6.65A6.90 6.90 0 0 1 42.90 0.00L44.60 0.00A6.90 6.90 0 0 1 51.49 6.65L54.83 97.28A4.90 4.90 0 0 0 59.72 102.00L60.28 102.00A4.90 4.90 0 0 0 65.17 97.28L68.51 6.65A6.90 6.90 0 0 1 75.40 0.00L77.10 0.00A6.90 6.90 0 0 1 83.99 6.65L87.33 97.28A4.90 4.90 0 0 0 92.22 102.00L92.95 102.00A4.90 4.90 0 0 0 97.83 97.46L104.53 6.39A6.90 6.90 0 0 1 111.41 0.00L113.10 0.00A6.90 6.90 0 0 1 120.00 6.90L120.00 119.00A3.00 3.00 0 0 0 123.00 122.00L138.00 122.00A7.00 7.00 0 0 1 145.00 129.00L145.00 154.00A7.00 7.00 0 0 1 138.00 161.00L123.00 161.00A3.00 3.00 0 0 0 120.00 164.00L120.00 233.00A7.00 7.00 0 0 1 113.00 240.00L85.00 240.00A7.00 7.00 0 0 1 78.00 233.00L78.00 173.00A12.00 12.00 0 0 0 66.00 161.00L42.00 161.00A42.00 42.00 0 0 1 0.00 119.00Z"/></symbol></svg>
   <div class="demo-bar" data-el="demo-bar" hidden>
     <span>Demo, with sample recipes</span>
     <button type="button" data-el="demo-leave">Leave demo</button>
   </div>
   <header class="topbar">
-    <h1 data-el="app-name">What’s For Dinner</h1>
+    <h1>
+      <span class="wordmark" data-el="wordmark"><span class="sr-only">What’s For Dinner</span><span aria-hidden="true">What’s</span><svg class="fork" viewBox="0 0 145 240" aria-hidden="true"><use href="#fork"/></svg><span aria-hidden="true">Dinner</span></span>
+      <span data-el="page-title" hidden></span>
+    </h1>
     <div class="topbar-right">
       <button type="button" class="bell" data-el="add-open" aria-label="Add a recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" class="bell" data-el="bell" aria-label="Settings and notifications" aria-haspopup="dialog">
@@ -32,6 +37,8 @@
   </header>
 
   <main>
+    <div class="splash" data-el="splash" role="status" hidden><img class="logo" src="brand/logo.svg" width="691" height="336" alt="What’s For Dinner"><p class="sr-only">Loading</p></div>
+
     <!-- RECIPES -->
     <section class="page" data-page="recipes">
       <div class="alert-banner" data-el="alert-banner" hidden>

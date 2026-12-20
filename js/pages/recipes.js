@@ -2,7 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { view, planned, nextMeal, addToWeek, removeFromWeek } from '../state.js';
-import { photo, run, offMessage, facts, lockedNote } from '../ui.js';
+import { photo, run, offMessage, facts, fork, lockedNote } from '../ui.js';
 import { keyOf } from '../format.js';
 import { summary } from '../match.js';
 import { go } from '../nav.js';
@@ -49,7 +49,7 @@ function render() {
   const list = clear($('recipe-list'));
   if (locked) { list.append(lockedNote('li')); return; }
   if (!shown.length && !loading) {
-    list.append(h('li', { class: 'empty', text: q ? `No recipe has “${query.trim()}” in it.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap + at the top and paste a link to your favorite dinner.' }));
+    list.append(h('li', { class: 'empty' }, recipes.length ? null : fork(), h('p', { text: q ? `No recipe has “${query.trim()}” in it.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap + at the top and paste a link to your favorite dinner.' })));
   }
   list.append(...shown.map(card));
 }

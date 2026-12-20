@@ -2,7 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { deck, swipe, superLeft, recipeById, addToWeek, showMore } from '../state.js';
-import { photo, run, showError, facts as factsText, lockedNote } from '../ui.js';
+import { photo, run, showError, facts as factsText, fork, lockedNote } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
 import { showNameField } from './settings.js';
@@ -149,7 +149,7 @@ function finished() {
   }
   const set = plan.length >= s.limit;
   const more = s.more > 0 && !set ? h('button', { type: 'button', class: 'btn-primary', onclick: (e) => run(e.currentTarget, showMore) }, 'Show more recipes') : null;
-  return [h('h2', { text: set ? 'Your week is set' : more ? 'That’s this week’s deck' : 'That’s the whole deck' }),
+  return [...(set ? [fork()] : []), h('h2', { text: set ? 'Your week is set' : more ? 'That’s this week’s deck' : 'That’s the whole deck' }),
     h('p', { text: set ? `${plural(plan.length, 'dinner')} on the menu.` : s.allDone ? 'You’ve both finished. Look through more, or pick some by hand.' : 'Matches will come in as the other person swipes.' }),
     ...(more ? [more] : []),
     h('button', { type: 'button', class: 'btn-ghost', onclick: () => go('week') }, 'See this week'),

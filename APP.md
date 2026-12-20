@@ -35,7 +35,7 @@
 
 ## Tabs
 
-Three tabs. The top bar shows the page's name, then + (add a recipe) and the bell, on every tab.
+Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's [fork] Dinner" wordmark), then + (add a recipe) and the bell, on every tab.
 
 - **Recipes:** search, the next dinner, then every recipe; + on a photo adds it to this week. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
 - **This week:** the dinners picked. "…" on a meal opens its day, servings and remove. Tap "2 of 3 dinners picked" to change how many the week needs. Start a new week.
@@ -88,6 +88,8 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-19: three tabs, not four. Swipe is a full-screen page inside This week, and Add sits in the top bar next to the bell.
 - 2026-12-19: Recipes shows the library first, with the next dinner as a small row instead of a big photo.
+
+- 2026-12-19: the full logo is on the PIN and loading screens; the fork alone marks empty Recipes, empty Groceries and a finished week. The fork is drawn once, as `#fork` in `index.html`.
 
 ## Database migrations run
 
