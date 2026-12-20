@@ -4,6 +4,7 @@
 //   vote: 0 = not this week, 1 = sounds good, 2 = super like
 //   A match is a yes (1 or 2) from two different people.
 export const SUPER_PER_WEEK = 1; // super likes each person gets
+export const MAX_PICKS = 10;      // recipes each person may pick before the deck is dealt
 export const DEFAULT_LIMIT = 4;  // dinners a week, until someone changes it
 
 // votes: [{ recipeId, voter, vote, at }] -> matches, best first: most super likes, then earliest match.
@@ -62,7 +63,7 @@ export function summary(ratings = []) {
 
 // ---------- The week's deck ----------
 
-export const DECK_SIZE = 20;   // cards a week, the same ones for both people; "Show more" adds this many again
+export const DECK_SIZE = 20;   // cards a week, the same ones for both people, picks included; "Show more" adds this many again
 const NEW_FIRST = 12;          // most new recipes that may go ahead of old favorites
 const PASS_WEEKS = 3;          // passed by both this many weeks running...
 const PASS_REST = 4;           // ...and it sits out this many weeks
@@ -105,22 +106,45 @@ export function rollover({ recipes, plan, votes, limit, week }) {
   };
 }
 
+// The cards for the week, dealt once the second person has picked: every recipe someone picked, then the best of
+// deckOrder() until there are DECK_SIZE. Shuffled, so where a card sits says nothing about who picked it; last
+// week's backups still come first. With `have` (the deck so far) it deals DECK_SIZE more instead.
+export function dealDeck({ recipes, plan, votes, week, have = [], random = Math.random }) {
+  const out = new Set([...have, ...plan.map((p) => p.recipeId)]);
+  const picked = recipes.map((r) => r.id).filter((id) => !out.has(id) && votes.some((v) => v.recipeId === id && v.vote > 0));
+  const rest = fillers({ recipes, plan, votes, week, have }).slice(0, Math.max(0, DECK_SIZE - picked.length));
+  const cards = [...picked, ...rest];
+  for (let i = cards.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  const carry = new Set(recipes.filter((r) => r.carry).map((r) => r.id));
+  return [...cards.filter((id) => carry.has(id)), ...cards.filter((id) => !carry.has(id))];
+}
+const fillers = ({ recipes, plan, votes, week, have }) => deckOrder(recipes, week)
+  .filter((id) => !have.includes(id) && !plan.some((p) => p.recipeId === id) && !votes.some((v) => v.recipeId === id));
+
 // What one person may see. Other people's votes stay hidden until there's a match, or until everyone has
 // been through the whole deck and the week still has room: then `together` lists what only one of you liked.
-export function viewFor({ recipes, plan, votes, limit, me, week, cards }) {
+// round: { host, hostName, picks, status, deck } or null when nobody has started the week.
+export function viewFor({ recipes, plan, votes, limit, me, week, round }) {
   const onMenu = new Set(plan.map((p) => p.recipeId));
-  const voted = new Set(votes.map((v) => v.recipeId));
-  // Matches keep their place in the count, so a match doesn't deal an extra card.
-  const all = deckOrder(recipes, week).filter((id) => !onMenu.has(id) || voted.has(id));
-  const deck = all.slice(0, cards).filter((id) => !onMenu.has(id));
+  const exists = new Set(recipes.map((r) => r.id));
+  const open = round?.status === 'open';
+  const deck = open ? round.deck.filter((id) => exists.has(id) && !onMenu.has(id)) : [];
   const voters = [...new Set(votes.map((v) => v.voter))];
   const done = (who) => deck.every((id) => votes.some((v) => v.recipeId === id && v.voter === who));
-  const allDone = voters.length >= 2 && voters.every(done);
+  const allDone = open && voters.length >= 2 && voters.every(done);
   const { backups } = settle({ plan, votes, limit });
   const liked = (id) => votes.some((v) => v.recipeId === id && v.vote > 0);
+  const mine = votes.filter((v) => v.voter === me);
   return {
-    limit, week, backups, allDone, deck, more: Math.max(0, all.length - cards),
-    mine: Object.fromEntries(votes.filter((v) => v.voter === me).map((v) => [v.recipeId, v.vote])),
+    limit, week, backups, allDone, deck,
+    round: round ? { status: round.status, host: round.hostName, mine: round.host === me, picked: round.picks.length } : { status: 'none' },
+    more: open ? fillers({ recipes, plan, votes, week, have: round.deck }).length : 0,
+    mine: Object.fromEntries(mine.map((v) => [v.recipeId, v.vote])),
+    // Matches this person hasn't been shown yet, oldest first.
+    unseen: matches(votes).filter((m) => mine.some((v) => v.recipeId === m.recipeId && v.vote > 0 && !v.seen)).sort((a, b) => a.at.localeCompare(b.at)).map((m) => m.recipeId),
     together: allDone && plan.length < limit ? deck.filter((id) => liked(id) && !backups.includes(id)) : [],
   };
 }

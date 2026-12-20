@@ -1,7 +1,7 @@
 // APP FILE: the This Week tab. One running menu; days are optional.
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { recipeById, removeFromWeek, changeMeal, startNewWeek, addToWeek, toRate, view, deck, setLimit } from '../state.js';
+import { recipeById, removeFromWeek, changeMeal, startNewWeek, addToWeek, toRate, view, deck, setLimit, roundOf, remindRound, cancelRound } from '../state.js';
 import { photo, run, offMessage, rateBox, lockedNote } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
@@ -54,20 +54,42 @@ function renderLimit() {
   $('week-number').textContent = s.limit;
 }
 
+const fan = (recipes) => h('div', { class: 'fan', 'aria-hidden': 'true' }, recipes.slice(0, 3).reverse().map((r) => photo(r, 'thumb')));
+
+// An invite is out: yours, or theirs.
+function invite(round) {
+  const n = round.picked;
+  if (!round.mine) {
+    return h('div', { class: 'pick-more is-invite' }, h('div', { class: 'words' }, h('h2', { text: `${round.host} invited you to swipe` }),
+      h('p', { text: n ? `They’ve picked ${n}. Add yours and the deck is ready.` : 'Add your picks and the deck is ready.' }),
+      h('button', { type: 'button', class: 'btn-primary', onclick: () => go('pick') }, 'Add my picks')));
+  }
+  return h('div', { class: 'pick-more' }, h('div', { class: 'words' }, h('h2', { text: 'Invite sent' }),
+    h('p', { text: `${n ? `You picked ${n}. ` : ''}Swiping opens as soon as they add theirs.` }),
+    h('div', { class: 'button-row' },
+      h('button', { type: 'button', class: 'btn-ghost', onclick: (e) => run(e.currentTarget, remindRound, 'Reminder sent') }, 'Remind them'),
+      h('button', { type: 'button', class: 'btn-link', onclick: (e) => run(e.currentTarget, cancelRound, 'Invite canceled') }, 'Cancel'))));
+}
+
 const NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 function swipePrompt() {
   const { plan, recipes, swipe: s } = get();
   const left = s.limit - plan.length;
   const cards = deck();
+  const round = roundOf();
+  if (recipes.length && round.status === 'invited') return invite(round);
   if (left <= 0) {
     return cards.length ? h('button', { type: 'button', class: 'swipe-row', onclick: () => go('swipe') }, 'Swipe for backups', h('small', { text: `${cards.length} left in the deck` })) : null;
   }
   const title = plan.length ? `${NUMBERS[left] || left} more to pick` : `${NUMBERS[left] || left} ${left === 1 ? 'dinner' : 'dinners'} to pick`;
   const words = (note, label, onclick) => h('div', { class: 'words' }, h('h2', { text: title }), h('p', { text: note }), h('button', { type: 'button', class: 'btn-primary', onclick }, label));
   if (!recipes.length) return h('div', { class: 'pick-more' }, words('Save a few recipes first, then swipe on them together.', 'Add a recipe', () => $('add-open').click()));
-  const pile = (cards.length ? cards : recipes).slice(0, 3).reverse();
+  if (round.status === 'none') {
+    return h('div', { class: 'pick-more' }, fan(recipes.filter((r) => !plan.some((p) => p.recipeId === r.id))),
+      words('Pick a few that sound good, then invite the other person to swipe.', 'Pick recipes', () => go('pick')));
+  }
   return h('div', { class: 'pick-more' },
-    h('div', { class: 'fan', 'aria-hidden': 'true' }, pile.map((r) => photo(r, 'thumb'))),
+    fan(cards.length ? cards : recipes),
     cards.length ? words(`${plural(cards.length, 'recipe')} in the deck`, 'Start swiping', () => go('swipe'))
       : words(s.together.length ? 'You’ve both finished. Settle the rest together.' : 'You’ve been through the deck.', 'See what’s left', () => go('swipe')));
 }
@@ -98,8 +120,10 @@ function renderRate() {
   clear($('rate-list')).append(...sheet.ids.map(recipeById).filter(Boolean).map((r) => h('li', {}, h('b', { text: r.title }), rateBox(r))));
 }
 async function finishRate() {
-  if (sheet.starting && !(await run($('rate-go'), startNewWeek, 'Fresh week'))) return;
+  const { starting } = sheet;
+  if (starting && !(await run($('rate-go'), startNewWeek, 'Fresh week'))) return;
   closeRate();
+  if (starting && roundOf().status === 'none') go('pick');
 }
 
 function render() {

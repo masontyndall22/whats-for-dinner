@@ -200,7 +200,7 @@ body[data-route="swipe"] .toast { bottom: calc(max(14px, var(--sab)) + 116px); }
 .swipe-card.is-held { transition: none; cursor: grabbing; }
 .swipe-card:not(.is-top) { opacity: .55; }
 .card-photo, .match-photo { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.card-photo.is-letter, .match-photo.is-letter { font-size: 120px; }
+.card-photo.is-letter, .match-photo.is-letter { display: grid; font-size: 120px; }
 .card-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 20px 70px; background: linear-gradient(to top, rgba(15,17,19,.94) 25%, rgba(15,17,19,0)); pointer-events: none; }
 .card-text h2 { font-size: 32px; line-height: 1.02; letter-spacing: -.04em; overflow-wrap: anywhere; text-wrap: balance; }
 .card-text p { margin: 6px 0 0; color: #cdd2d8; }
@@ -235,6 +235,20 @@ body[data-route="swipe"] .toast { bottom: calc(max(14px, var(--sab)) + 116px); }
 .mini-list .btn-ghost { min-height: 44px; }
 .backups:not(:empty) { margin-top: 26px; }
 
+/* Pick: choose a few to start the week */
+body[data-route="pick"] .topbar, body[data-route="pick"] .tabbar { display: none; }
+body[data-route="pick"] { padding-bottom: calc(var(--sab) + 110px); }
+body[data-route="pick"] .dock { bottom: 0; padding-bottom: max(16px, var(--sab)); }
+body[data-route="pick"] .toast { bottom: calc(var(--sab) + 96px); }
+.pick-card .pick { pointer-events: none; }
+.pick-card.is-on .photo { outline: 3px solid var(--accent); outline-offset: -3px; }
+.pick-star { position: absolute; top: 10px; left: 10px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(23,25,28,.8); color: #a9afb7; font-size: 22px; line-height: 1; }
+.pick-star.is-on { background: #ffd166; color: var(--bg); }
+.pick-more.is-invite { background: var(--accent); color: var(--accent-ink); }
+.pick-more.is-invite p { color: var(--accent-ink); }
+.pick-more.is-invite .btn-primary { background: var(--bg); color: #fff; }
+.pick-more .button-row { align-items: center; gap: 18px; }
+
 /* It's a match */
 .match { position: fixed; inset: 0; z-index: 45; background: var(--bg); animation: fade .2s ease-out; }
 .match::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 34%, rgba(23,25,28,.1) 72%); }
@@ -243,6 +257,13 @@ body[data-route="swipe"] .toast { bottom: calc(max(14px, var(--sab)) + 116px); }
 .match-text p { margin: 0 0 6px; color: var(--accent); font-weight: 500; }
 .match-text h2 { font-size: 42px; line-height: 1; letter-spacing: -.045em; overflow-wrap: anywhere; text-wrap: balance; }
 .match-text .match-note { margin: 12px 0 22px; color: var(--text); font-weight: 400; font-size: 17px; }
+
+.match-many { position: relative; z-index: 1; max-width: 560px; height: 100%; margin: 0 auto; padding: calc(var(--sat) + 48px) 20px calc(24px + var(--sab)); display: flex; flex-direction: column; gap: 12px; }
+.match-many h2 { font-size: 36px; line-height: 1.02; letter-spacing: -.04em; }
+.match-many .mini-list { flex: 1; min-height: 0; align-content: start; overflow-y: auto; gap: 16px; }
+.match-many .mini-list span { flex: 1; min-width: 0; }
+.match-many .mini-list b, .match-many small { display: block; }
+.match-many small { color: var(--muted); font-size: 15px; }
 
 /* This week */
 .week-count { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: -8px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 15px; }
