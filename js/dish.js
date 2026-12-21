@@ -82,6 +82,7 @@ const DISHES = [
   [/soup|stew|chili(?!.*(lime|crisp|glaze|oil))|chowder|bisque|gumbo|curry|masala|tikka|butter chicken|korma|vindaloo|\bdal\b|pozole|goulash|coq au|bourguignon/, 'saucy'],
   [/(cheese|ham)?burgers?|sliders?|sandwich(es)?|sloppy joes?|\bblt\b/, 'burger'],
   [/\bbowls?\b|poke\b|bibimbap/, 'segments'],
+  [/sushi|\bmaki\b|nigiri/, 'sushi'],
   [/tacos?|tostadas?|gyros?|fajitas?/, 'tacos'],
   [/burritos?|wraps?|egg rolls?|taquitos?|flautas?/, 'rolls'],
   [/pancakes?|cookies?|biscuits?|fritters?|crab cakes?|latkes?/, 'rounds'],
@@ -488,6 +489,34 @@ const LAYOUTS = {
     }
     if (/lime|lemon/.test(all)) [[MID - 215, MID + 130], [MID + 215, MID - 130]].forEach(([x, y]) => piece(p, 'citrus', x, y, 36, /lime/.test(all) ? '#a3c23c' : '#f0d232'));
     herbs(p, 32, disc(p, 262));
+  },
+  sushi(p) {
+    const { c } = p;
+    table(p, false); rectDish(p, '#30373c', '#1f2325', 60, 60, 660, 660);
+    const FISH = ['#ee8457', '#f0905f', '#c93a3a', '#f2b64a'];
+    const tilt = p.between(-0.12, 0.12);
+    p.place(MID, MID, tilt, () => {
+      for (let row = 0; row < 2; row += 1) for (let i = 0; i < 4; i += 1) { // rolls, cut side up
+        const x = -204 + i * 136; const y = row ? 200 : 70;
+        p.circle(x, y, 60); p.shadow(16, 8, 0.55); c.fillStyle = '#1d2a22'; c.fill(); p.noShadow();
+        p.circle(x, y, 53); c.fillStyle = '#ece8db'; c.fill();
+        for (let k = 0; k < 60; k += 1) { const a = p.rnd() * TAU; const d = p.between(24, 48); piece(p, 'grain', x + Math.cos(a) * d, y + Math.sin(a) * d, 9, p.pick(['#fbf9f1', '#f1ede0'])); }
+        const fish = FISH[(i + row) % 3];
+        p.box(x - 22, y - 20, 25, 40, 8); c.fillStyle = p.lit(26, fish, 0, 0.6); c.fill();
+        p.box(x + 4, y - 20, 19, 19, 6); c.fillStyle = '#a9c45c'; c.fill();
+        p.box(x + 4, y + 1, 19, 19, 6); c.fillStyle = row ? '#7fae48' : '#f2b64a'; c.fill();
+      }
+      for (let i = 0; i < 3; i += 1) { // rice with fish on top
+        const x = -178 + i * 178; const colour = FISH[i === 1 ? 2 : i];
+        p.box(x - 72, -218, 144, 92, 34); p.shadow(16, 9, 0.5); c.fillStyle = '#efebdf'; c.fill(); p.noShadow();
+        for (let k = 0; k < 44; k += 1) piece(p, 'grain', x + p.between(-60, 60), -172 + p.between(-34, 38), 10, p.pick(['#fbf9f1', '#e6e1d2']));
+        p.box(x - 80, -230, 160, 80, 32); p.shadow(10, 5, 0.45); c.fillStyle = p.lit(80, colour, tilt); c.fill(); p.noShadow();
+        c.save(); p.box(x - 80, -230, 160, 80, 32); c.clip(); c.lineWidth = 5; c.strokeStyle = 'rgba(255,238,220,.42)';
+        for (let k = -4; k < 5; k += 1) { c.beginPath(); c.moveTo(x + k * 30 - 24, -236); c.quadraticCurveTo(x + k * 30 + 12, -190, x + k * 30 - 6, -144); c.stroke(); }
+        c.restore();
+      }
+    });
+    for (let i = 0; i < 26; i += 1) piece(p, 'bean', ...p.inDisc(250), 4, p.pick(['#f3e3bd', '#2b2624']));
   },
   rolls(p, { foods, all }) {
     const { c } = p;

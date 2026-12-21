@@ -288,7 +288,7 @@ body[data-route="pick"] .toast { bottom: calc(var(--sab) + 96px); }
 .pick-more.is-invite .btn-primary { background: var(--bg); color: #fff; }
 .pick-more .button-row { align-items: center; gap: 18px; }
 
-/* Ordering out: your places, and tonight's swipe over them. No photos, so the name does the work */
+/* Ordering out: your places, and tonight's swipe over them. js/place-art.js draws the pictures */
 .swipe-row.is-tonight { margin: 8px 0 22px; color: var(--accent); font-weight: 500; }
 .swipe-row.is-tonight > span { min-width: 0; overflow-wrap: anywhere; }
 .swipe-row.is-tonight small { flex: none; font-weight: 400; }
@@ -316,14 +316,21 @@ body[data-route="places"] .toast { bottom: calc(var(--tabbar-h) + var(--tab-pad)
 .place-mark .mark-plus, .place-mark .mark-plus::after { width: 12px; }
 .place-mark .mark-check { width: 7px; height: 13px; }
 .place-row[aria-pressed="true"] .place-mark { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.place-card { display: flex; flex-direction: column; justify-content: flex-end; padding: 26px 24px; background: #2b3036; }
-.place-card h2 { font-size: clamp(40px, 13.5vw, 60px); line-height: .98; letter-spacing: -.05em; overflow-wrap: anywhere; text-wrap: balance; }
-.place-card p { margin: 12px 0 0; color: #cdd2d8; font-size: 19px; }
-.place-card .card-tags { margin-top: 16px; }
+.place-card { background: #2b3036; }
+.place-art, .win-art { display: block; width: 100%; object-fit: cover; pointer-events: none; }
+.place-art { height: 78%; }
+.place-art.is-fork, .win-art.is-fork { display: grid; place-items: center; background: #2b3036; }
+.is-fork .fork { height: 46%; opacity: .9; }
+.place-card .card-text { padding: 130px 24px 26px; background: linear-gradient(to top, #2b3036 42%, rgba(43,48,54,.86) 62%, rgba(43,48,54,0)); }
+.place-card h2 { font-size: clamp(38px, 12vw, 54px); line-height: .98; letter-spacing: -.05em; }
+.place-card .card-text p { margin-top: 10px; font-size: 18px; }
+.place-card .card-tags { margin-top: 14px; }
 .deck-empty .button-row { align-items: center; gap: 20px; }
 .tonight-win { height: 100%; padding: 0 12px 8px; display: flex; flex-direction: column; justify-content: flex-end; overflow-y: auto; }
+.win-art { flex: 1 1 0; min-height: 120px; margin-bottom: 20px; border-radius: 22px; }
+.tonight-win > :not(.win-art) { flex: none; }
 .tonight-win > p { margin: 0 0 8px; color: var(--accent); font-weight: 500; }
-.tonight-win h2 { font-size: clamp(46px, 16vw, 72px); line-height: .96; letter-spacing: -.05em; overflow-wrap: anywhere; text-wrap: balance; }
+.tonight-win h2 { font-size: clamp(42px, 14vw, 62px); line-height: .96; letter-spacing: -.05em; overflow-wrap: anywhere; text-wrap: balance; }
 .tonight-win > .sub { margin: 14px 0 26px; color: var(--text); font-size: 17px; font-weight: 400; }
 .tonight-win .swipe-row { margin: 0 0 22px; }
 .tonight-win a.btn-primary { flex: none; margin-bottom: 10px; text-decoration: none; }

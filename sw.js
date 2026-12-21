@@ -10,7 +10,7 @@ const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.json', 'brand/logo.svg',
   'js/app.js', 'js/config.js', 'js/dom.js', 'js/format.js', 'js/nav.js',
   'js/api.js', 'js/push.js', 'js/store.js', 'js/state.js',
-  'js/grocery.js', 'js/match.js', 'js/tonight.js', 'js/tonight-state.js', 'js/tags.js', 'js/ui.js', 'js/lines.js', 'js/dish.js',
+  'js/grocery.js', 'js/match.js', 'js/tonight.js', 'js/tonight-state.js', 'js/tags.js', 'js/ui.js', 'js/lines.js', 'js/dish.js', 'js/place-art.js',
   'js/pages/recipes.js', 'js/pages/recipe.js', 'js/pages/add.js', 'js/pages/week.js', 'js/pages/swipe.js', 'js/pages/pick.js', 'js/pages/matches.js', 'js/pages/tonight.js', 'js/pages/places.js', 'js/pages/groceries.js', 'js/pages/groups.js',
   'js/pages/alerts.js', 'js/pages/settings.js',
   'icons/favicon-48.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon-180.png',

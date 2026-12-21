@@ -105,10 +105,11 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 ## Ordering out: "Don't feel like cooking?" (rules in js/tonight.js; the Worker imports it too)
 
 - Separate from the weekly recipe swipe: its own tables, its own files, and it never changes the menu by itself.
-- Each group keeps its own places; anyone in the group can add, edit or remove them. No photos or ratings, on purpose.
+- Each group keeps its own places; anyone in the group can add, edit or remove them. No photos to add and no ratings, on purpose.
 - One person picks up to 3 places and invites; the other adds up to 3. Picks count as a yes. A place typed in while picking is saved to the list.
 - The starter chooses Eating in, Going out or Either, which filters the places. A place with nothing ticked fits every kind.
 - The deck is about 10 cards. **Everyone's picks come first**, unlike the weekly deck, so each gets a fair shot. Places that won in the last 14 days go last.
+- **Card pictures** (js/place-art.js) are drawn on the phone from the kind of food, or else the place's name, with the same tool as Generate photo. Unknown food gets the logo's fork. New kind of food: add a line to `KINDS`.
 - The first match wins. Every write that sets `winner` checks that there isn't one yet, so two phones can't get different answers. Keep it that way.
 - A place with a link gets an "Order now" button when it wins ("Open their site" on a Going out night). `tidyLink()` allows web addresses only.
 - "Not that one" drops it for the night and carries on. If you both wanted another, that one comes up.

@@ -10,6 +10,7 @@ import { norm, plural } from '../format.js';
 import { go } from '../nav.js';
 import { showNameField } from './settings.js';
 import { placeFacts } from './places.js';
+import { placeArt, warmArt } from '../place-art.js';
 
 const FAR = 95; // how far a drag must go to count, in pixels
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,8 +83,9 @@ async function send() {
 
 function card(p, top) {
   const el = h('article', { class: `swipe-card place-card${top ? ' is-top' : ''}`, 'aria-hidden': top ? null : 'true' },
-    h('h2', { text: p.name }), placeFacts(p, false) ? h('p', { text: placeFacts(p, false) }) : null,
-    p.ways.length ? h('div', { class: 'card-tags' }, p.ways.map((w) => h('span', { text: w }))) : null,
+    placeArt(p, 'place-art'),
+    h('div', { class: 'card-text' }, h('h2', { text: p.name }), placeFacts(p, false) ? h('p', { text: placeFacts(p, false) }) : null,
+      p.ways.length ? h('div', { class: 'card-tags' }, p.ways.map((w) => h('span', { text: w }))) : null),
     h('b', { class: 'stamp yes', text: 'Sounds good' }), h('b', { class: 'stamp no', text: 'Not tonight' }));
   if (top) drag(el);
   return el;
@@ -149,7 +151,7 @@ function winner(t) {
   const p = placeById(t.winner);
   const meal = plannedTonight();
   const link = tidyLink(p.url);
-  return h('div', { class: 'tonight-win' },
+  return h('div', { class: 'tonight-win' }, placeArt(p, 'win-art'),
     h('p', { text: t.matched ? 'You both want this' : 'Tonight it’s' }), h('h2', { text: p.name }),
     h('p', { class: 'sub', text: placeFacts(p) }),
     meal ? h('button', { type: 'button', class: 'swipe-row', onclick: (e) => run(e.currentTarget, () => changeMeal(meal.id, { day: null }), 'Moved to any day') },
@@ -205,7 +207,7 @@ function render() {
   box.dataset.cards = key;
   shown = cards[0]?.id || null;
   clear(box);
-  if (cards.length) { if (cards[1]) box.append(card(cards[1], false)); box.append(card(cards[0], true)); return; }
+  if (cards.length) { if (cards[1]) box.append(card(cards[1], false)); box.append(card(cards[0], true)); warmArt(cards.slice(2)); return; }
   if (win) { box.append(winner(t)); return; }
   box.append(h('div', { class: 'deck-empty' }, ...(locked ? [lockedNote()]
     : !name ? [h('h2', { text: 'Who’s swiping?' }), h('p', { text: 'Enter your name so the app can tell you two apart.' }), h('button', { type: 'button', class: 'btn-primary', onclick: showNameField }, 'Enter your name')]
