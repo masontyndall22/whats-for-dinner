@@ -4,6 +4,7 @@
 //   POST   /api/recipes             add    {pin, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[]?, image?, addedBy?, endpoint?}
 //   PUT    /api/recipes/:id         edit   same body
 //   DELETE /api/recipes/:id         delete {pin}
+//   POST   /api/recipes/:id/checked  {pin}   looked over after being shared from a phone (share.js); saving an edit does this too
 //   POST   /api/recipes/:id/rating  {pin, stars, cleanup, addedBy}   stars 1-5, cleanup 1-3, null = not rated
 //
 // tags: left out = keep what's there.
@@ -36,6 +37,14 @@ export async function recipesRoute(m, path, request, env, ctx) {
     const body = await readBody(request);
     env = await enter(request, body, env);
     await saveRating(env, Number(rate[1]), body);
+    return json({ ok: true, ...(await snapshot(env, body.addedBy)) });
+  }
+
+  const checked = path.match(/^\/api\/recipes\/(\d+)\/checked$/);
+  if (checked && m === 'POST') {
+    const body = await readBody(request);
+    env = await enter(request, body, env);
+    await env.DB.prepare('UPDATE recipes SET needs_check = 0 WHERE id = ? AND group_id = ?').bind(Number(checked[1]), env.group).run();
     return json({ ok: true, ...(await snapshot(env, body.addedBy)) });
   }
 
@@ -99,7 +108,7 @@ function tagsOf(raw) {
   return [...out.values()].slice(0, MAX.tags);
 }
 
-function clean(body) {
+export function clean(body) {
   const title = norm(body.title).slice(0, MAX.title);
   if (!title) fail(400, 'Give the recipe a name.');
   const sourceUrl = norm(body.sourceUrl).slice(0, MAX.url);
@@ -140,14 +149,14 @@ async function savePhoto(env, id, image) {
   ]);
 }
 
-async function add(env, r) {
+export async function add(env, r) {
   const t = now();
   let row;
   try {
     row = await env.DB.prepare(
-      `INSERT INTO recipes (group_id, title, title_key, source_url, servings, minutes, ingredients, steps, note, tags, added_by, created_on, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-    ).bind(env.group, r.title, prefix(env) + keyOf(r.title), r.sourceUrl, r.servings, r.minutes, r.ingredients, r.steps, r.note, r.tags || '[]', r.addedBy, t.slice(0, 10), t).first();
+      `INSERT INTO recipes (group_id, title, title_key, source_url, servings, minutes, ingredients, steps, note, tags, needs_check, added_by, created_on, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    ).bind(env.group, r.title, prefix(env) + keyOf(r.title), r.sourceUrl, r.servings, r.minutes, r.ingredients, r.steps, r.note, r.tags || '[]', r.needsCheck ? 1 : 0, r.addedBy, t.slice(0, 10), t).first();
   } catch (err) { if (isDup(err)) dup(r.title); throw err; }
   await savePhoto(env, row.id, r.image);
   return row.id;
@@ -157,7 +166,7 @@ async function edit(env, id, r) {
   let row;
   try {
     row = await env.DB.prepare(
-      `UPDATE recipes SET title = ?, title_key = ?, source_url = ?, servings = ?, minutes = ?, ingredients = ?, steps = ?, note = ?, tags = COALESCE(?, tags), updated_at = ?
+      `UPDATE recipes SET title = ?, title_key = ?, source_url = ?, servings = ?, minutes = ?, ingredients = ?, steps = ?, note = ?, tags = COALESCE(?, tags), needs_check = 0, updated_at = ?
        WHERE id = ? AND group_id = ? RETURNING id`,
     ).bind(r.title, prefix(env) + keyOf(r.title), r.sourceUrl, r.servings, r.minutes, r.ingredients, r.steps, r.note, r.tags, now(), id, env.group).first();
   } catch (err) { if (isDup(err)) dup(r.title); throw err; }

@@ -1,7 +1,7 @@
 // APP FILE: one recipe, big enough to cook from.
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { recipeById, planned, addToWeek, removeFromWeek, startEdit, factorOf } from '../state.js';
+import { recipeById, planned, addToWeek, removeFromWeek, startEdit, factorOf, markChecked } from '../state.js';
 import { scaleLine, isHeading } from '../grocery.js';
 import { photo, run, offMessage, facts, rateBox, siteName } from '../ui.js';
 import { go } from '../nav.js';
@@ -30,6 +30,11 @@ function render() {
       h('p', { class: 'sub' }, facts(r), r.sourceUrl ? (facts(r) ? ', from ' : 'From ') : '',
         r.sourceUrl ? h('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener', text: siteName(r.sourceUrl) }) : null),
       h('button', { type: 'button', class: 'btn-link', onclick: () => { startEdit(r.id); go('add'); } }, 'Edit')),
+    r.needsCheck ? h('div', { class: 'alert-banner check-banner' },
+      h('p', { text: r.ingredients.length ? 'Saved from the share menu. Check the amounts before you cook it.' : 'Saved from the share menu without a recipe. Add the ingredients.' }),
+      h('div', { class: 'alert-banner-actions' },
+        h('button', { type: 'button', class: 'btn-ghost', onclick: () => { startEdit(r.id); go('add'); } }, r.ingredients.length ? 'Fix it' : 'Add them'),
+        h('button', { type: 'button', class: 'btn-link', onclick: (e) => run(e.currentTarget, () => markChecked(r.id), 'Checked') }, r.ingredients.length ? 'Looks right' : 'Leave it'))) : null,
     r.note ? h('p', { class: 'note', text: r.note }) : null,
     h('div', { class: 'section-head' }, h('h2', { text: 'Ingredients' }),
       r.servings ? h('div', { class: 'stepper' },

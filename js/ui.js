@@ -39,8 +39,10 @@ export const offMessage = (movedUp) => (movedUp ? `${movedUp} moves up from your
 
 export const minutesText = (m) => (!m ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`);
 // A recipe's photo for the grids, with its tag in the corner: "Blackstone", or "Blackstone +1" when there are more.
+// A recipe nobody has looked over yet says so instead.
 // first: the tag to name when the list is filtered by one.
 export function taggedPhoto(r, first) {
+  if (r.needsCheck) return h('span', { class: 'photo-box' }, photo(r), h('span', { class: 'photo-tag' }, h('span', { text: 'Needs a check' })));
   const tags = r.tags || [];
   const name = tags.find((t) => t === first) || tags[0];
   return h('span', { class: 'photo-box' }, photo(r), name ? h('span', { class: 'photo-tag' },

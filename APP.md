@@ -12,7 +12,7 @@
 | Entity | Fields | Rules |
 |--------|--------|-------|
 | groups | name, PIN (hash only) | group 1 is the owner's and uses the `APP_PIN` secret; only group 1 can make groups |
-| recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], image, addedBy | title unique; ingredients kept exactly as written |
+| recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, image, addedBy | title unique; ingredients kept exactly as written; `needsCheck` = shared from a phone, not looked over yet |
 | plan | recipeId, day (0 = Sunday, null = any), servings | one running week; a recipe is on it once |
 | votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone. `seen` = that person has been shown the match |
 | ratings | recipeId, rater (name), stars 1-5, cleanup 1-3 | one per person per recipe, kept for good; the app shows averages |
@@ -58,7 +58,16 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 1. The page's own recipe data (schema.org JSON-LD). 2. AI (`worker/src/ai.js`), if `ANTHROPIC_API_KEY` is set.
 3. `splitText()` on the phone for captions and pasted text.
 TikTok: the official oEmbed address gives the caption and cover photo only. Nothing reads the video's audio or on-screen text.
+Instagram: its terms forbid automated reading and it offers no official caption, so nothing reads Instagram links. Use screenshots.
 The phone shrinks photos to about 100 KB and saves its own copy, because TikTok cover links expire.
+
+## Sharing from an iPhone (worker/src/share.js, setup in SHARE.md)
+
+- iPhones don't let web apps into the share menu, so two Apple Shortcuts post to `/api/share`: one for links, one for pictures (up to 4).
+- It uses the same importing code, saves at once with `needsCheck`, and notifies the whole group. The notification opens that recipe (`?view=ID#recipe`).
+- "Needs a check" goes away with "Looks right" or by saving an edit.
+- The reply is always one plain sentence with status 200, because the Shortcut shows it as is. Keep it that way.
+- Cover photos are kept only up to 675 KB, because the Worker can't shrink pictures.
 
 ## Swiping (js/match.js holds every rule; the Worker imports it too)
 
@@ -82,6 +91,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - An invite, a reminder, and "they're in, time to swipe" → the other phone.
 - A match → the other phone (the one swiping sees it on screen).
+- A recipe saved from the share menu → every subscribed phone in the group, the sharer's too.
 - New recipe, or a meal added to this week → every other subscribed phone.
 
 ## Still to build
@@ -107,8 +117,11 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-20: no pinch or double-tap zoom when opened from the Home Screen. A normal browser tab can still zoom.
 
+- 2026-12-20: sharing is iPhone only and free: Apple Shortcuts, not a native app.
+
 ## Database migrations run
 
 - 0002_groups.sql: run it before deploying app v6.
 - 0003_swipe_invites.sql: run it before deploying app v11.
 - 0004_recipe_tags.sql: run it before deploying app v13.
+- 0005_needs_check.sql: run it before deploying app v17.
