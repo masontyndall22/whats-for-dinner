@@ -243,7 +243,7 @@ body[data-route="swipe"] .toast { bottom: calc(max(14px, var(--sab)) + 116px); }
 .slots { display: flex; justify-content: center; gap: 8px; color: var(--muted); }
 .slots > * { flex: 0 1 44px; min-width: 0; width: 44px; height: 44px; border-radius: 10px; }
 .slots .is-letter { font-size: 20px; }
-.slots i { border: 1.5px dashed #6a727c; }
+.slots i { border: 1.5px dashed #6a727c; background: no-repeat center / 12px 1.5px linear-gradient(#68717c, #68717c), no-repeat center / 1.5px 12px linear-gradient(#68717c, #68717c); }
 .deck { position: relative; flex: 1; min-height: 0; margin: 0 -8px; }
 .swipe-card { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; background: var(--bg-2); transform: translateY(10px) scale(.93); transform-origin: 50% 100%; user-select: none; -webkit-user-select: none; }
 .swipe-card.is-top { transform: none; transform-origin: 50% 50%; cursor: grab; touch-action: none; transition: transform .2s ease-out; }
@@ -318,7 +318,7 @@ body[data-route="places"] .toast { bottom: calc(var(--tabbar-h) + var(--tab-pad)
 .place-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; text-align: left; }
 .place-row > span:first-child { flex: 1; min-width: 0; }
 .place-row b { display: block; font-size: 18px; font-weight: 500; line-height: 1.22; letter-spacing: -.015em; overflow-wrap: anywhere; }
-.place-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 15px; }
+.place-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 15px; text-wrap: pretty; }
 .place-row > svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
 .place-mark { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1.5px solid #6a727c; border-radius: 50%; color: var(--muted); }
 .place-mark .mark-plus, .place-mark .mark-plus::after { width: 12px; }
@@ -403,7 +403,7 @@ body[data-route="places"] .toast { bottom: calc(var(--tabbar-h) + var(--tab-pad)
 .week-invite .pick-more { margin: 0 -8px 22px; }
 
 /* Open spots: dinners the week still needs */
-.spot-box { width: 88px; height: 64px; flex: none; border: 1.5px dashed #68717c; border-radius: var(--radius); }
+.spot-box { width: 88px; height: 64px; flex: none; border: 1.5px dashed #68717c; border-radius: var(--radius); background: no-repeat center / 16px 1.5px linear-gradient(#68717c, #68717c), no-repeat center / 1.5px 16px linear-gradient(#68717c, #68717c); } /* a plus, so it reads as a space to fill, not a photo that didn't load */
 .spot-text { flex: 1; min-width: 0; padding-left: 10px; }
 .spot-text b { display: block; font-size: 18px; font-weight: 500; line-height: 1.22; letter-spacing: -.015em; }
 .spot-text small { display: block; margin-top: 2px; color: var(--muted); font-size: 15px; line-height: 1.3; }
