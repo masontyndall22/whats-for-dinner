@@ -1,6 +1,6 @@
 // APP FILE: the one snapshot every screen is drawn from.
 //
-//   POST /api/kitchen   {pin, addedBy, endpoint?}  ->  {group, recipes, plan, checks, extras, swipe, updated}
+//   POST /api/kitchen   {pin, addedBy, endpoint?}  ->  {group, recipes, plan, checks, extras, swipe, places, tonight, updated}
 //   A POST so the PIN never sits in an address. Reading needs the PIN too: it says whose kitchen to open.
 //   swipe holds only what that person may see (js/match.js, viewFor).
 //
@@ -8,6 +8,8 @@
 import { fail, json, readBody, keyOf } from './lib.js';
 import { enter, groupInfo, prefix, MINE } from './groups.js';
 import { swipeData } from './swipe.js';
+import { tonightData } from './tonight.js';
+import { viewTonight } from '../../js/tonight.js';
 import { viewFor } from '../../js/match.js';
 
 export async function kitchenRoute(m, path, request, env) {
@@ -40,6 +42,7 @@ export async function snapshot(env, me) {
     env.DB.prepare('SELECT * FROM grocery_extras WHERE group_id = ? ORDER BY id').bind(env.group),
     env.DB.prepare(`SELECT * FROM ratings WHERE ${MINE} ORDER BY rater`).bind(env.group),
   ])).map((r) => r.results);
+  const out = await tonightData(env);
   const week = plan.map((p) => ({ id: p.id, recipeId: p.recipe_id, day: p.day, servings: p.servings, via: p.via, addedBy: p.added_by }));
   const box = recipes.map((r) => recipeToApi(r, ratings));
   return {
@@ -48,6 +51,8 @@ export async function snapshot(env, me) {
     recipes: box,
     plan: week,
     swipe: viewFor({ recipes: box, plan: week, votes, limit, week: weekNo, round, me: keyOf(me) }),
+    places: out.places,
+    tonight: viewTonight({ ...out, me: keyOf(me).slice(0, 24) }),
     checks: checks.map((c) => c.item_key.slice(prefix(env).length)),
     extras: extras.map((e) => ({ id: e.id, title: e.title, addedBy: e.added_by })),
   };

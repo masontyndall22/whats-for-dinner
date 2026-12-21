@@ -160,9 +160,11 @@
         <p data-el="rate-last-text"></p>
         <button type="button" class="btn-ghost" data-el="rate-last-open">Rate them</button>
       </div>
+      <div data-el="week-tonight"></div>
       <ul data-el="week-list" class="week-list"></ul>
       <div data-el="week-swipe"></div>
       <div data-el="week-backups" class="backups"></div>
+      <button type="button" class="swipe-row" data-el="week-out" hidden>Don’t feel like cooking?<small>Order out or go out</small></button>
       <div class="week-actions" data-el="week-actions" hidden>
         <button type="button" class="btn-quiet" data-el="week-clear">Start a new week</button>
       </div>
@@ -175,6 +177,38 @@
       <div class="toolbar"><input type="search" class="search" data-el="pick-search" placeholder="Search by name or ingredient" aria-label="Search recipes" autocomplete="off"></div>
       <ul data-el="pick-list" class="recipe-list"></ul>
       <div class="dock" data-el="pick-dock"><button type="button" class="btn-primary" data-el="pick-go"></button></div>
+    </section>
+
+    <!-- TONIGHT: "Don't feel like cooking?" Pick a few places, then swipe on them together -->
+    <section class="page" data-page="tonight" hidden>
+      <div class="tonight-head">
+        <button type="button" class="btn-back" data-el="tonight-close">This week</button>
+        <button type="button" class="btn-link" data-el="tonight-places">Your places</button>
+      </div>
+      <div data-el="tonight-pick" class="tonight-pick">
+        <div class="page-head"><h1 data-el="tonight-title"></h1><p class="sub" data-el="tonight-sub"></p></div>
+        <div class="modes" data-el="tonight-modes" role="group" aria-label="What kind of night"></div>
+        <form class="add-row" data-el="tonight-add">
+          <button type="submit" aria-label="Add this place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <input data-el="tonight-new" maxlength="60" placeholder="Add somewhere new" aria-label="Add somewhere new" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+        </form>
+        <ul data-el="tonight-list" class="place-list"></ul>
+        <div class="dock"><button type="button" class="btn-primary" data-el="tonight-go"></button></div>
+      </div>
+      <div data-el="tonight-stage" class="deck tonight-stage"></div>
+      <div class="swipe-buttons" data-el="tonight-buttons">
+        <button type="button" data-el="tonight-no" aria-label="Not tonight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button type="button" data-el="tonight-undo" class="is-small" aria-label="Undo last swipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L5 10l4 4M5 10h9a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button type="button" data-el="tonight-yes" class="is-yes" aria-label="Sounds good"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      </div>
+    </section>
+
+    <!-- YOUR PLACES: the list the swipe draws from -->
+    <section class="page" data-page="places" hidden>
+      <button type="button" class="btn-back" data-el="places-back">Back</button>
+      <div class="page-head"><h1>Your places</h1><p class="sub">Where you order from or go out to. Only your group sees these.</p></div>
+      <ul data-el="places-list" class="place-list"></ul>
+      <div class="dock" data-el="places-dock"><button type="button" class="btn-primary" data-el="place-new">Add a place</button></div>
     </section>
 
     <!-- GROCERIES -->
@@ -200,7 +234,7 @@
     </a>
   </nav>
   <!-- Pages without a tab of their own. js/nav.js reads its routes from data-tab links. -->
-  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a><a href="#pick" data-tab="pick"></a></nav>
+  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a><a href="#pick" data-tab="pick"></a><a href="#tonight" data-tab="tonight"></a><a href="#places" data-tab="places"></a></nav>
 
   <div class="sheet" data-el="sheet" hidden>
     <div class="sheet-backdrop" data-el="sheet-close-bg"></div>
@@ -255,6 +289,33 @@
       <button type="button" class="btn-primary" data-el="rate-go">Done</button>
     </section>
   </div>
+
+  <div class="sheet is-under" data-el="place-sheet" hidden>
+    <div class="sheet-backdrop" data-el="place-close-bg"></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="place-heading">
+      <div class="sheet-head">
+        <h2 id="place-heading" data-el="place-heading" tabindex="-1"></h2>
+        <button type="button" class="sheet-x" data-el="place-close" aria-label="Close">✕</button>
+      </div>
+      <form class="form" data-el="place-form" novalidate>
+        <label class="field"><span>Name</span><input data-el="place-name" maxlength="60" autocomplete="off" autocapitalize="words"></label>
+        <label class="field"><span>Kind of food <em>(optional)</em></span><input data-el="place-cuisine" maxlength="30" autocomplete="off" autocapitalize="sentences" placeholder="Thai"></label>
+        <div class="field"><span>Price <em>(optional)</em></span><div class="tag-list" data-el="place-price" role="group" aria-label="Price"></div></div>
+        <div class="field"><span>How you get it <em>(optional)</em></span><div class="tag-list" data-el="place-ways" role="group" aria-label="How you get it"></div></div>
+        <p class="form-msg" data-el="place-msg" role="status"></p>
+        <button type="submit" class="btn-primary" data-el="place-save">Save</button>
+        <button type="button" class="btn-delete" data-el="place-delete" hidden>Remove this place</button>
+      </form>
+    </section>
+  </div>
+  <dialog class="ask" data-el="place-ask" aria-labelledby="place-ask-title">
+    <h2 id="place-ask-title" data-el="place-ask-title"></h2>
+    <p>This takes it off the list for everyone in your group.</p>
+    <div class="ask-buttons">
+      <button type="button" class="btn-ghost" data-el="place-ask-no" autofocus>Keep it</button>
+      <button type="button" class="btn-danger" data-el="place-ask-yes">Remove</button>
+    </div>
+  </dialog>
 
   <div class="match" data-el="match" role="dialog" aria-modal="true" aria-labelledby="match-title" hidden></div>
 

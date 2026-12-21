@@ -4,11 +4,13 @@
 // recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, image, addedBy, date,
 //            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
+// places and tonight (ordering out) are loaded here too; what changes them is in js/tonight-state.js.
 import { call, hasApi, fetchSnapshot } from './api.js';
 import { get, set, read, store, readJson, storeJson, requirePin, setPin } from './store.js';
 import { API_BASE } from './config.js';
 import { keyOf, localDate, norm } from './format.js';
 import { buildList, splitText } from './grocery.js';
+import { viewTonight } from './tonight.js';
 import { settle, viewFor, rollover, SUPER_PER_WEEK, DEFAULT_LIMIT, dealDeck } from './match.js';
 
 const CACHE = 'cache';     // last data from the API, so the app opens offline
@@ -18,6 +20,7 @@ const PENDING = 'pending'; // grocery ticks made without signal, sent when it re
 // The PIN "demo" opens a sample kitchen that lives on this phone only. Nothing is read from or sent to the server.
 export const isDemo = () => hasApi() && get().pin.toLowerCase() === 'demo';
 const live = () => hasApi() && !isDemo();
+export const isLive = live;
 
 // A tapped notification opens one recipe with ?view=12 (worker/src/share.js).
 const linked = Number(new URLSearchParams(location.search).get('view')) || null;
@@ -29,6 +32,7 @@ set({
   recipes: [], plan: [], checks: [], extras: [], updated: null, loading: true, error: null,
   viewing: Number(read('viewing')) || null, // recipe open on the recipe page
   swipe: { limit: DEFAULT_LIMIT, week: 1, round: { status: 'none' }, deck: [], more: 0, mine: {}, unseen: [], backups: [], together: [], allDone: false }, // see js/match.js, viewFor
+  places: [], tonight: null,                // see js/tonight-state.js
   draft: null,                              // what the Add form starts from: a recipe being edited or an import
 });
 
@@ -45,16 +49,23 @@ const withPending = (checks) => {
 
 // Preview mode: a pretend partner (data.json, "partner") votes the moment you do, so matches can be tried on one phone.
 let partner = {};
-let preview = { votes: [], limit: DEFAULT_LIMIT, week: 1, round: null };
+let preview = { votes: [], limit: DEFAULT_LIMIT, week: 1, round: null, places: [], night: null, nightVotes: [] };
+let partnerPlaces = {}; // the places the pretend partner likes
+export const previewLikes = () => partnerPlaces;
 
 let pendingVotes = {}; // swipes on their way to the server, so a reply to an earlier one doesn't undo them
+export const pendingPlaces = {}; // the same, for places
 
 function apply(snap) {
   const data = {
     recipes: snap?.recipes || [], plan: snap?.plan || [], checks: snap?.checks || [], extras: snap?.extras || [], updated: snap?.updated || null,
     swipe: snap?.swipe || previewSwipe(snap), group: live() ? snap?.group || null : { id: 1, name: isDemo() ? 'the demo kitchen' : 'Home', owner: !isDemo() },
   };
+  // A server that hasn't been updated yet sends no places: tonight stays null and the feature stays hidden.
+  data.places = (live() ? snap?.places : preview.places) || [];
+  data.tonight = live() ? snap?.tonight || null : viewTonight({ night: preview.night, votes: preview.nightVotes, places: preview.places, me: 'me' });
   if (live()) storeJson(CACHE, data);
+  if (data.tonight) data.tonight = { ...data.tonight, mine: { ...data.tonight.mine, ...pendingPlaces } };
   set({ ...data, checks: withPending(data.checks), swipe: { ...data.swipe, mine: { ...data.swipe.mine, ...pendingVotes } }, loading: false, locked: false, error: null });
 }
 
@@ -70,7 +81,8 @@ function checkKitchen() {
   if (read('cachePin') != null) {
     storeJson(CACHE, null); storeJson(PENDING, null); store('viewing', null);
     pending = {}; pendingVotes = {};
-    set({ group: null, recipes: [], plan: [], checks: [], extras: [], viewing: null, draft: null, loading: true });
+    for (const id of Object.keys(pendingPlaces)) delete pendingPlaces[id];
+    set({ group: null, recipes: [], plan: [], checks: [], extras: [], places: [], tonight: null, viewing: null, draft: null, loading: true });
   }
   store('cachePin', pin || null);
 }
@@ -103,15 +115,16 @@ export async function load() {
       const sample = await fetchSnapshot();
       const saved = readJson(PREVIEW);
       partner = sample.partner || {};
+      partnerPlaces = sample.partnerPlaces || {};
       const from = saved || sample;
-      preview = { votes: from.votes || [], limit: from.limit || sample.limit || DEFAULT_LIMIT, week: from.week || 1, round: from.round || null };
+      preview = { votes: from.votes || [], limit: from.limit || sample.limit || DEFAULT_LIMIT, week: from.week || 1, round: from.round || null, places: from.places || sample.places || [], night: from.night || null, nightVotes: from.nightVotes || [] };
       apply(saved || sample);
     }
   } catch (e) {
     if (e.status === 401) {
       refused = get().pin;
       storeJson(CACHE, null);
-      set({ group: null, recipes: [], plan: [], checks: [], extras: [], locked: true });
+      set({ group: null, recipes: [], plan: [], checks: [], extras: [], places: [], tonight: null, locked: true });
     }
     else if (live() && !get().recipes.length && readJson(CACHE)) apply(readJson(CACHE)); // no signal
     set({ loading: false, error: e.message });
@@ -119,13 +132,13 @@ export async function load() {
 }
 
 // Every write goes through here. change(data) is what it does in preview mode.
-async function write(method, path, body, change, before) {
+export async function write(method, path, body, change, before) {
   writes += 1;
   if (!live()) {
     const { recipes, plan, checks, extras } = get();
     const now = { recipes, plan, checks, extras, ...preview };
     const next = { ...now, updated: new Date().toISOString(), ...change(now) };
-    preview = { votes: next.votes, limit: next.limit, week: next.week, round: next.round };
+    preview = { votes: next.votes, limit: next.limit, week: next.week, round: next.round, places: next.places, night: next.night, nightVotes: next.nightVotes };
     storeJson(PREVIEW, next);
     apply(next);
     return next;

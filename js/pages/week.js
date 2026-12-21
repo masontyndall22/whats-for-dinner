@@ -2,6 +2,7 @@
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { recipeById, removeFromWeek, changeMeal, startNewWeek, addToWeek, toRate, view, deck, setLimit, roundOf, remindRound, cancelRound } from '../state.js';
+import { tonight, placeById, placeDeck } from '../tonight-state.js';
 import { photo, run, offMessage, rateBox, lockedNote } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
@@ -126,8 +127,29 @@ async function finishRate() {
   if (starting && roundOf().status === 'none') go('pick');
 }
 
+// ---------- Ordering out tonight ----------
+// A quiet row at the bottom until someone starts; then what's happening moves to the top.
+function renderTonight() {
+  const t = tonight();
+  const box = clear($('week-tonight'));
+  $('week-out').hidden = get().locked || t?.status !== 'none';
+  if (!t || t.status === 'none') return;
+  const open = () => go('tonight');
+  if (!t.winner && t.status === 'invited' && !t.hosting) {
+    box.append(h('div', { class: 'pick-more is-invite' }, h('div', { class: 'words' }, h('h2', { text: `${t.host} doesn’t want to cook tonight` }),
+      h('p', { text: t.picked ? `They picked ${t.picked}. Add yours, then swipe.` : 'Add a pick or two, then swipe.' }),
+      h('button', { type: 'button', class: 'btn-primary', onclick: open }, 'Add my picks'))));
+    return;
+  }
+  const cards = placeDeck().length;
+  const [title, note] = t.winner ? [`Tonight: ${placeById(t.winner)?.name}`, 'See it']
+    : t.status === 'invited' ? ['Not cooking tonight', 'Waiting for their picks'] : ['Not cooking tonight', cards ? `${cards} left to swipe` : 'See where it stands'];
+  box.append(h('button', { type: 'button', class: 'swipe-row is-tonight', onclick: open }, h('span', { text: title }), h('small', { text: note })));
+}
+
 function render() {
   if (sheet) renderRate();
+  renderTonight();
   const unrated = toRate();
   $('rate-last').hidden = !unrated.length;
   $('rate-last-text').textContent = `${plural(unrated.length, 'dinner')} from last week to rate.`;
@@ -152,12 +174,13 @@ function render() {
 }
 
 export function initWeek() {
+  $('week-out').addEventListener('click', () => go('tonight'));
   $('week-count').addEventListener('click', () => { limitOpen = !limitOpen; renderLimit(); });
   $('week-clear').addEventListener('click', () => openRate(get().plan.map((p) => p.recipeId), true));
   $('rate-last-open').addEventListener('click', () => openRate(toRate().map((r) => r.id), false));
   $('rate-go').addEventListener('click', finishRate);
   for (const el of ['rate-close', 'rate-close-bg']) $(el).addEventListener('click', closeRate);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) closeRate(); });
-  subscribe((s, patch) => { if (['plan', 'recipes', 'swipe', 'loading', 'locked'].some((k) => k in patch)) render(); });
+  subscribe((s, patch) => { if (['plan', 'recipes', 'swipe', 'tonight', 'places', 'loading', 'locked'].some((k) => k in patch)) render(); });
   render();
 }
