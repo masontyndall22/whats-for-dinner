@@ -4,20 +4,21 @@
 //  1. Bump VERSION on EVERY front-end change (any file in SHELL), or installed phones keep the old copy.
 //  2. Every file the app loads must be listed in SHELL, or the app breaks offline.
 //  3. A missing SHELL file makes install fail completely, so keep this list exact.
-const VERSION = 'whats-for-dinner-v21';
+const VERSION = 'whats-for-dinner-v22';
 const APP_NAME = 'What’s For Dinner'; // default notification title
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.json', 'brand/logo.svg',
   'js/app.js', 'js/config.js', 'js/dom.js', 'js/format.js', 'js/nav.js',
-  'js/api.js', 'js/push.js', 'js/store.js', 'js/state.js',
-  'js/grocery.js', 'js/match.js', 'js/tonight.js', 'js/tonight-state.js', 'js/tags.js', 'js/ui.js', 'js/lines.js', 'js/dish.js', 'js/place-art.js',
-  'js/pages/recipes.js', 'js/pages/recipe.js', 'js/pages/add.js', 'js/pages/week.js', 'js/pages/swipe.js', 'js/pages/pick.js', 'js/pages/matches.js', 'js/pages/tonight.js', 'js/pages/places.js', 'js/pages/groceries.js', 'js/pages/groups.js',
+  'js/api.js', 'js/push.js', 'js/update.js', 'js/store.js', 'js/state.js',
+  'js/grocery.js', 'js/match.js', 'js/tonight.js', 'js/tonight-state.js', 'js/tags.js', 'js/sends.js', 'js/sends-state.js', 'js/ui.js', 'js/lines.js', 'js/dish.js', 'js/place-art.js',
+  'js/pages/recipes.js', 'js/pages/recipe.js', 'js/pages/share.js', 'js/pages/sent.js', 'js/pages/add.js', 'js/pages/week.js', 'js/pages/swipe.js', 'js/pages/pick.js', 'js/pages/matches.js', 'js/pages/tonight.js', 'js/pages/places.js', 'js/pages/groceries.js', 'js/pages/groups.js',
   'js/pages/alerts.js', 'js/pages/settings.js',
   'icons/favicon-48.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon-180.png',
 ];
 
+// 'reload' skips the browser's own cache: GitHub Pages lets it reuse files for 10 minutes, which could save old ones here.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

@@ -31,7 +31,7 @@ body {
   -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-body[data-route="recipe"] { padding-bottom: calc(var(--tabbar-h) + var(--tab-pad) + 96px); }
+body:is([data-route="recipe"], [data-route="sent"]) { padding-bottom: calc(var(--tabbar-h) + var(--tab-pad) + 96px); }
 [hidden] { display: none !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* Opened from the Home Screen: scrolling only, no pinch or double-tap zoom. js/app.js has the other half. */
@@ -47,7 +47,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: squa
   display: flex; align-items: center; justify-content: space-between;
   max-width: 680px; margin: 0 auto; height: calc(var(--sat) + var(--topbar-h)); padding: calc(var(--sat) + 8px) 10px 0 20px;
 }
-body:is([data-route="recipe"], [data-route="add"], [data-route="swipe"], [data-route="tonight"], [data-route="places"]) .topbar { display: none; }
+body:is([data-route="recipe"], [data-route="sent"], [data-route="add"], [data-route="swipe"], [data-route="tonight"], [data-route="places"]) .topbar { display: none; }
 .topbar h1 { font-size: 30px; line-height: 1.1; letter-spacing: -.035em; white-space: nowrap; }
 .topbar-right { display: flex; gap: 4px; }
 
@@ -203,6 +203,9 @@ button:disabled { opacity: .5; cursor: wait; }
 /* One recipe */
 .recipe-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .recipe-meta .sub { margin: 0; }
+.recipe-shared { display: block; padding-top: 2px; color: var(--accent); font-size: 14px; overflow-wrap: anywhere; }
+.shared-line { margin: 0 0 12px; color: var(--accent); font-size: 15px; }
+.recipe-links { display: flex; flex: none; gap: 20px; }
 .check-banner { margin: 14px 0 6px; }
 .note { background: var(--bg-2); border-radius: 12px; padding: 12px 14px; margin: 6px 0 0; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 4px; min-height: 44px; }
@@ -222,6 +225,14 @@ button:disabled { opacity: .5; cursor: wait; }
 }
 .dock button { display: flex; width: 100%; max-width: 640px; min-height: 54px; margin: 0 auto; pointer-events: auto; font-size: 17px; }
 .dock .btn-ghost { background: var(--bg); }
+.dock .button-row { max-width: 640px; margin: 0 auto; }
+.dock .button-row .btn-ghost { flex: none; width: auto; }
+
+/* A recipe another group has shared */
+.sent-from { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; color: var(--accent); font-weight: 500; }
+.sent-from span { flex: none; color: var(--muted); font-weight: 400; }
+.sheet-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.sheet-x { flex: none; }
 
 /* Swipe: fills the whole screen, with no top bar or tab bar */
 .page[data-page="swipe"] { display: flex; flex-direction: column; min-height: 420px; height: calc(100dvh - var(--sat)); margin-top: var(--sat); padding-bottom: max(14px, var(--sab)); }
@@ -515,7 +526,7 @@ body.is-demo .page[data-page="tonight"].is-stage { min-height: 380px; height: ca
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + var(--tab-pad) + 12px); z-index: 50;
   background: #fff; color: var(--bg); padding: 12px 18px; border-radius: 22px; width: max-content; max-width: calc(100% - 32px); text-align: center; font-weight: 500;
 }
-body[data-route="recipe"] .toast { bottom: calc(var(--tabbar-h) + var(--tab-pad) + 84px); }
+body:is([data-route="recipe"], [data-route="sent"]) .toast { bottom: calc(var(--tabbar-h) + var(--tab-pad) + 84px); }
 
 /* Settings sheet (opened from the bell) */
 .sheet { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; }

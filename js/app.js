@@ -3,9 +3,12 @@
 import { $ } from './dom.js';
 import { initNav } from './nav.js';
 import { get, subscribe } from './store.js';
+import { initUpdate } from './update.js';
 import { load, photoUrl, isDemo, leaveDemo } from './state.js';
 import { initRecipes } from './pages/recipes.js';
 import { initRecipe } from './pages/recipe.js';
+import { initShare } from './pages/share.js';
+import { initSent } from './pages/sent.js';
 import { initAdd } from './pages/add.js';
 import { initSwipe, cardInAir } from './pages/swipe.js';
 import { initPick } from './pages/pick.js';
@@ -18,9 +21,7 @@ import { initAlerts } from './pages/alerts.js';
 import { initGroups } from './pages/groups.js';
 import { initSettings } from './pages/settings.js';
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+initUpdate(); // registers sw.js
 
 // Opened from the Home Screen it acts like an app: no pinch or double-tap zoom (styles.css has the other half).
 // In a normal browser tab zooming still works.
@@ -67,6 +68,8 @@ $('demo-leave').addEventListener('click', () => leaveDemo().then(showDemo));
 
 initRecipes();
 initRecipe();
+initShare();
+initSent();
 initAdd(photoUrl);
 initSwipe();
 initPick();

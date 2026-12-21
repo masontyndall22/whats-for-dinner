@@ -53,6 +53,7 @@
         <input type="search" class="search" data-el="search" placeholder="Search recipes" aria-label="Search by name or ingredient" autocomplete="off">
       </div>
       <div class="filters" data-el="filters" role="group" aria-label="Show only" hidden></div>
+      <div data-el="sent-row" class="next-up" hidden></div>
       <div data-el="next-up" class="next-up" hidden></div>
       <ul data-el="recipe-list" class="recipe-list"></ul>
     </section>
@@ -76,6 +77,12 @@
     <section class="page" data-page="recipe" hidden>
       <button type="button" class="round-back" data-el="recipe-back" aria-label="All recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <article data-el="recipe-view" class="recipe-view"></article>
+    </section>
+
+    <!-- SENT: a recipe another group has shared -->
+    <section class="page" data-page="sent" hidden>
+      <button type="button" class="round-back" data-el="sent-back" aria-label="All recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <article data-el="sent-view" class="recipe-view"></article>
     </section>
 
     <!-- ADD / EDIT -->
@@ -233,7 +240,7 @@
     </a>
   </nav>
   <!-- Pages without a tab of their own. js/nav.js reads its routes from data-tab links. -->
-  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a><a href="#pick" data-tab="pick"></a><a href="#tonight" data-tab="tonight"></a><a href="#places" data-tab="places"></a></nav>
+  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a><a href="#pick" data-tab="pick"></a><a href="#tonight" data-tab="tonight"></a><a href="#places" data-tab="places"></a><a href="#sent" data-tab="sent"></a></nav>
 
   <div class="sheet" data-el="sheet" hidden>
     <div class="sheet-backdrop" data-el="sheet-close-bg"></div>
@@ -286,6 +293,20 @@
       <p class="fine" data-el="rate-note"></p>
       <ul class="rate-list" data-el="rate-list"></ul>
       <button type="button" class="btn-primary" data-el="rate-go">Done</button>
+    </section>
+  </div>
+
+  <div class="sheet is-under" data-el="share-sheet" hidden>
+    <div class="sheet-backdrop" data-el="share-close-bg"></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="share-heading">
+      <div class="sheet-head">
+        <h2 id="share-heading" data-el="share-title" tabindex="-1"></h2>
+        <button type="button" class="sheet-x" data-el="share-close" aria-label="Close">✕</button>
+      </div>
+      <p class="fine" data-el="share-note" role="status"></p>
+      <ul class="place-list" data-el="share-list"></ul>
+      <button type="button" class="btn-primary" data-el="share-send">Send</button>
+      <button type="button" class="btn-ghost" data-el="share-all" hidden>Share with everyone</button>
     </section>
   </div>
 
