@@ -5,7 +5,7 @@
  *   src/index.js   this router                          (APP FILE: add one line per entity)
  *   src/groups.js  whose kitchen is this? PIN -> group  (APP FILE: every route calls enter())
  *   src/kitchen.js the snapshot every write returns     (APP FILE)
- *   src/recipes.js, plan.js, groceries.js, swipe.js, rounds.js, import.js (APP FILES, one per feature)
+ *   src/recipes.js, plan.js, groceries.js, swipe.js, rounds.js, import.js, share.js (APP FILES, one per feature)
  *   src/ai.js      reads recipes from messy text        (APP FILE, optional key)
  *   src/push.js    web push routes, fan-out, crypto     (SHELL FILE)
  *   src/lib.js     errors, JSON, PIN, CORS helpers      (SHELL FILE)
@@ -23,9 +23,10 @@ import { groceriesRoute } from './groceries.js';
 import { swipeRoute } from './swipe.js';
 import { roundsRoute } from './rounds.js';
 import { importRoute } from './import.js';
+import { shareRoute } from './share.js';
 
 // Add new entities here, e.g. import { notesRoute } from './notes.js'; then append notesRoute.
-const ROUTES = [groupsRoute, kitchenRoute, recipesRoute, planRoute, groceriesRoute, swipeRoute, roundsRoute, importRoute, pushRoute];
+const ROUTES = [groupsRoute, kitchenRoute, recipesRoute, planRoute, groceriesRoute, swipeRoute, roundsRoute, importRoute, shareRoute, pushRoute];
 
 export default {
   async fetch(request, env, ctx) {

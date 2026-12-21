@@ -181,6 +181,7 @@ button:disabled { opacity: .5; cursor: wait; }
 /* One recipe */
 .recipe-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .recipe-meta .sub { margin: 0; }
+.check-banner { margin: 14px 0 6px; }
 .note { background: var(--bg-2); border-radius: 12px; padding: 12px 14px; margin: 6px 0 0; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 4px; min-height: 44px; }
 .ingredients, .steps { font-size: 17px; }

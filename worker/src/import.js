@@ -13,7 +13,7 @@ import { enter, countImport } from './groups.js';
 
 const MAX_PAGE = 4_000_000;
 const MAX_IMAGE = 12_000_000;
-const MAX_PHOTOS = 4;
+export const MAX_PHOTOS = 4;
 const MAX_PHOTO_CHARS = 2_500_000; // one shrunk photo as a data URL
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; WhatsForDinner/1.0; personal recipe box)', 'Accept-Language': 'en-US,en;q=0.9' };
 
@@ -23,33 +23,45 @@ export async function importRoute(m, path, request, env) {
   env = await enter(request, body, env);
 
   if (path === '/api/import/image') {
-    const res = await get(safeUrl(body.url), 'image/*');
-    const type = res.headers.get('Content-Type') || '';
-    if (!/^image\/(?!svg)/i.test(type)) fail(422, 'That link isn’t a picture.');
-    if (Number(res.headers.get('Content-Length')) > MAX_IMAGE) fail(422, 'That picture is too large.');
-    return new Response(res.body, { headers: { 'Content-Type': type } });
+    const res = await fetchImage(body.url);
+    return new Response(res.body, { headers: { 'Content-Type': res.headers.get('Content-Type') } });
   }
-  if (path === '/api/import/photo') {
-    const images = Array.isArray(body.images) ? body.images : [];
-    if (!images.length || images.length > MAX_PHOTOS || images.some((i) => typeof i !== 'string' || i.length > MAX_PHOTO_CHARS)) {
-      fail(400, `Pick 1 to ${MAX_PHOTOS} photos of the recipe.`);
-    }
-    if (!env.ANTHROPIC_API_KEY) fail(422, 'Reading photos isn’t set up on the server yet. Type the recipe in, or paste its text.');
-    await countImport(env);
-    const ai = await readRecipePhotos(env, images);
-    if (!ai) fail(502, 'Couldn’t read that photo just now. Try again, or type the recipe in.');
-    const draft = { title: ai.title, imageUrl: '', sourceUrl: '', servings: ai.servings || null, minutes: ai.minutes || null, ingredients: ai.ingredients, steps: ai.steps };
-    return json({
-      ok: true, draft, text: '',
-      notice: draft.ingredients.length ? 'Read from your photo. Check every amount, then save.' : 'No recipe found in that photo. Try a clearer picture, or type it in.',
-    });
-  }
+  if (path === '/api/import/photo') return json(await draftFromPhotos(env, Array.isArray(body.images) ? body.images : []));
   if (path !== '/api/import') return null;
   await countImport(env);
+  return json(body.text ? await draftFromText(env, body.text) : await draftFromUrl(env, body.url));
+}
 
-  if (body.text) return json(await fromText(env, String(body.text).slice(0, 30_000), {}));
-  const url = safeUrl(body.url);
-  return json(isTikTok(url.hostname) ? await fromTikTok(env, url) : await fromPage(env, url));
+// ---------- Used here and by share.js. Each returns {ok, draft, text, notice} ----------
+
+export const draftFromText = (env, text) => fromText(env, String(text).slice(0, 30_000), {});
+
+export function draftFromUrl(env, raw) {
+  const url = safeUrl(raw);
+  return isTikTok(url.hostname) ? fromTikTok(env, url) : fromPage(env, url);
+}
+
+export async function fetchImage(raw, accept = 'image/*') {
+  const res = await get(safeUrl(raw), accept);
+  if (!/^image\/(?!svg)/i.test(res.headers.get('Content-Type') || '')) fail(422, 'That link isn’t a picture.');
+  if (Number(res.headers.get('Content-Length')) > MAX_IMAGE) fail(422, 'That picture is too large.');
+  return res;
+}
+
+// images: data URLs. Counts as one import.
+export async function draftFromPhotos(env, images) {
+  if (!images.length || images.length > MAX_PHOTOS || images.some((i) => typeof i !== 'string' || i.length > MAX_PHOTO_CHARS)) {
+    fail(400, `Pick 1 to ${MAX_PHOTOS} photos of the recipe.`);
+  }
+  if (!env.ANTHROPIC_API_KEY) fail(422, 'Reading photos isn’t set up on the server yet. Type the recipe in, or paste its text.');
+  await countImport(env);
+  const ai = await readRecipePhotos(env, images);
+  if (!ai) fail(502, 'Couldn’t read that photo just now. Try again, or type the recipe in.');
+  const draft = { title: ai.title, imageUrl: '', sourceUrl: '', servings: ai.servings || null, minutes: ai.minutes || null, ingredients: ai.ingredients, steps: ai.steps };
+  return {
+    ok: true, draft, text: '',
+    notice: draft.ingredients.length ? 'Read from your photo. Check every amount, then save.' : 'No recipe found in that photo. Try a clearer picture, or type it in.',
+  };
 }
 
 // ---------- Fetching ----------

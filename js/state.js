@@ -1,7 +1,7 @@
 // APP FILE: recipes, this week's meals, swipes, and grocery ticks.
 // The only place app data changes. Pages read with get() and react with subscribe() from store.js.
 //
-// recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], image, addedBy, date,
+// recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, image, addedBy, date,
 //            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
 import { call, hasApi, fetchSnapshot } from './api.js';
@@ -18,6 +18,10 @@ const PENDING = 'pending'; // grocery ticks made without signal, sent when it re
 // The PIN "demo" opens a sample kitchen that lives on this phone only. Nothing is read from or sent to the server.
 export const isDemo = () => hasApi() && get().pin.toLowerCase() === 'demo';
 const live = () => hasApi() && !isDemo();
+
+// A tapped notification opens one recipe with ?view=12 (worker/src/share.js).
+const linked = Number(new URLSearchParams(location.search).get('view')) || null;
+if (linked) { store('viewing', String(linked)); history.replaceState(null, '', location.pathname + location.hash); }
 
 set({
   group: null, // { id, name, owner }: whose kitchen is open
@@ -85,7 +89,8 @@ export async function load() {
   }
   if (!get().recipes.length) {
     const cached = live() ? readJson(CACHE) : null;
-    if (cached) apply(cached);
+    // A recipe opened from a notification may be too new to be in there: wait for the server instead of showing "gone".
+    if (cached && (!linked || cached.recipes.some((r) => r.id === linked))) apply(cached);
   }
   const started = writes;
   try {
@@ -108,6 +113,7 @@ export async function load() {
       storeJson(CACHE, null);
       set({ group: null, recipes: [], plan: [], checks: [], extras: [], locked: true });
     }
+    else if (live() && !get().recipes.length && readJson(CACHE)) apply(readJson(CACHE)); // no signal
     set({ loading: false, error: e.message });
   }
 }
@@ -163,12 +169,15 @@ export async function saveRecipe(entry, id) {
   const newId = id || Date.now();
   const res = await write(id ? 'PUT' : 'POST', id ? `/api/recipes/${id}` : '/api/recipes', entry, ({ recipes }) => {
     const old = recipes.find((r) => r.id === id);
-    const r = { ...old, ...entry, id: newId, image: entry.image ?? old?.image ?? '', date: old?.date || localDate(), addedBy: old?.addedBy ?? get().name };
+    const r = { ...old, ...entry, id: newId, needsCheck: false, image: entry.image ?? old?.image ?? '', date: old?.date || localDate(), addedBy: old?.addedBy ?? get().name };
     return { recipes: old ? recipes.map((x) => (x.id === id ? r : x)) : [...recipes, r] };
   });
   set({ draft: null });
   return res.savedId || newId;
 }
+
+// A recipe shared from a phone has been looked over and is fine as it is.
+export const markChecked = (id) => write('POST', `/api/recipes/${id}/checked`, {}, ({ recipes }) => ({ recipes: recipes.map((r) => (r.id === id ? { ...r, needsCheck: false } : r)) }));
 
 export const deleteRecipe = (id) => write('DELETE', `/api/recipes/${id}`, {}, ({ recipes, plan }) => ({
   recipes: recipes.filter((r) => r.id !== id), plan: plan.filter((p) => p.recipeId !== id),
