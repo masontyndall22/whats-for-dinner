@@ -63,7 +63,7 @@ export async function readRecipePhotos(env, images) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
-        model: PHOTO_MODEL, max_tokens: 4000, thinking: { type: 'disabled' }, system: PHOTO_SYSTEM,
+        model: PHOTO_MODEL, max_tokens: 4000, thinking: { type: 'between_tools' }, system: PHOTO_SYSTEM, // Sonnet 5.5 refuses 'disabled'; this is its off switch
         output_config: { format: { type: 'json_schema', schema: SCHEMA } },
         messages: [{ role: 'user', content }],
       }),
