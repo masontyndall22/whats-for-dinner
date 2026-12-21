@@ -301,7 +301,9 @@
         "Takeout",
         "Dine in"
       ],
-      "lastOn": ""
+      "lastOn": "",
+      "away": 30,
+      "url": ""
     },
     {
       "id": 3,
@@ -312,7 +314,9 @@
         "Takeout",
         "Dine in"
       ],
-      "lastOn": ""
+      "lastOn": "",
+      "away": 15,
+      "url": ""
     },
     {
       "id": 6,
@@ -323,7 +327,9 @@
         "Takeout",
         "Delivery"
       ],
-      "lastOn": ""
+      "lastOn": "",
+      "away": 10,
+      "url": "https://example.com/"
     },
     {
       "id": 2,
@@ -335,7 +341,9 @@
         "Delivery",
         "Dine in"
       ],
-      "lastOn": ""
+      "lastOn": "",
+      "away": 5,
+      "url": ""
     },
     {
       "id": 5,
@@ -346,7 +354,9 @@
         "Takeout",
         "Dine in"
       ],
-      "lastOn": ""
+      "lastOn": "",
+      "away": 15,
+      "url": "https://example.com/"
     },
     {
       "id": 1,
@@ -357,7 +367,9 @@
         "Takeout",
         "Delivery"
       ],
-      "lastOn": ""
+      "lastOn": "",
+      "away": 10,
+      "url": "https://example.com/"
     },
     {
       "id": 7,
@@ -367,7 +379,9 @@
       "ways": [
         "Dine in"
       ],
-      "lastOn": ""
+      "lastOn": "",
+      "away": 5,
+      "url": ""
     }
   ],
   "partnerPlaces": {

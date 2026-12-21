@@ -4,7 +4,7 @@ import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { changeMeal } from '../state.js';
 import { tonight, placeById, placeByName, placeDeck, savePlace, startTonight, remindTonight, endTonight, pickTonight, dropTonight, votePlace, plannedTonight } from '../tonight-state.js';
-import { MAX_TONIGHT, MODES, fits } from '../tonight.js';
+import { MAX_TONIGHT, MODES, fits, tidyLink } from '../tonight.js';
 import { run, showError, lockedNote } from '../ui.js';
 import { norm, plural } from '../format.js';
 import { go } from '../nav.js';
@@ -65,7 +65,7 @@ async function addNew(e) {
   const name = norm($('tonight-new').value);
   if (!name) { $('tonight-new').focus(); return; }
   let id = placeByName(name)?.id;
-  if (!id && !(await run(e.submitter, async () => { id = await savePlace({ name, cuisine: '', price: null, ways: [] }); }))) return;
+  if (!id && !(await run(e.submitter, async () => { id = await savePlace({ name, cuisine: '', price: null, away: null, ways: [], url: '' }); }))) return;
   $('tonight-new').value = '';
   if (!picks.includes(id)) toggle(id);
 }
@@ -148,12 +148,14 @@ const startOver = async () => { await endTonight(); picks = []; history = []; };
 function winner(t) {
   const p = placeById(t.winner);
   const meal = plannedTonight();
+  const link = tidyLink(p.url);
   return h('div', { class: 'tonight-win' },
     h('p', { text: t.matched ? 'You both want this' : 'Tonight it’s' }), h('h2', { text: p.name }),
     h('p', { class: 'sub', text: placeFacts(p) }),
     meal ? h('button', { type: 'button', class: 'swipe-row', onclick: (e) => run(e.currentTarget, () => changeMeal(meal.id, { day: null }), 'Moved to any day') },
       h('span', { text: `Move ${meal.title} to any day` }), h('small', { text: 'Planned tonight' })) : null,
-    h('button', { type: 'button', class: 'btn-primary', onclick: () => go('week') }, 'Done'),
+    link ? h('a', { class: 'btn-primary', href: link, target: '_blank', rel: 'noopener noreferrer' }, t.mode === 'out' ? 'Open their site' : 'Order now') : null,
+    h('button', { type: 'button', class: link ? 'btn-ghost' : 'btn-primary', onclick: () => go('week') }, 'Done'),
     h('div', { class: 'button-row' }, button('btn-link', 'Not that one', () => dropTonight(p.id)), button('btn-link', 'Start over', startOver)));
 }
 

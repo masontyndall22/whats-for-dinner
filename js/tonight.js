@@ -8,6 +8,7 @@ export const MAX_TONIGHT = 3;  // places each person may pick before the deck is
 export const TONIGHT_DECK = 10; // about how many cards a night, picks included
 const RECENT = 14;              // days a place counts as "had recently", so it goes near the end
 
+export const AWAY = [5, 10, 15, 30]; // minutes away
 export const WAYS = ['Takeout', 'Delivery', 'Dine in'];
 export const MODES = { any: 'Either', in: 'Eating in', out: 'Going out' };
 
@@ -22,6 +23,17 @@ export function fits(place, mode) {
   const ways = place.ways || [];
   if (!ways.length || mode === 'any') return true;
   return mode === 'out' ? ways.includes('Dine in') : ways.includes('Takeout') || ways.includes('Delivery');
+}
+
+// A typed or pasted ordering link, tidied: "thaibasil.com/order" -> "https://thaibasil.com/order".
+// '' when left empty, null when it isn't a web address.
+export function tidyLink(text) {
+  const raw = String(text ?? '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(raw) ? raw : `https://${raw}`);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && u.href.length <= 1000 ? u.href : null;
+  } catch { return null; }
 }
 
 function shuffled(list, random) {

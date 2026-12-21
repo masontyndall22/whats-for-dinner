@@ -146,7 +146,7 @@ export async function tonightData(env) {
   ])).map((r) => r.results);
   const t = rows[0];
   return {
-    places: places.map((p) => ({ id: p.id, name: p.name, cuisine: p.cuisine, price: p.price, ways: JSON.parse(p.ways), lastOn: p.last_on, addedBy: p.added_by })),
+    places: places.map((p) => ({ id: p.id, name: p.name, cuisine: p.cuisine, price: p.price, away: p.away, ways: JSON.parse(p.ways), url: p.url, lastOn: p.last_on, addedBy: p.added_by })),
     night: t ? { night: t.night, mode: t.mode, host: t.host, hostName: t.host_name, picks: JSON.parse(t.picks), status: t.status, deck: JSON.parse(t.deck), dropped: JSON.parse(t.dropped), winner: t.winner } : null,
     votes: votes.map((v) => ({ placeId: v.place_id, voter: v.voter, vote: v.vote })),
   };

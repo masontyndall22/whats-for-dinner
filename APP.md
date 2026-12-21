@@ -17,7 +17,7 @@
 | votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone. `seen` = that person has been shown the match |
 | ratings | recipeId, rater (name), stars 1-5, cleanup 1-3 | one per person per recipe, kept for good; the app shows averages |
 | rounds | host, picks, status invited/open, deck | one per group per week: the invite to swipe and the dealt deck |
-| places | name, cuisine, price 1-3, ways[] (Takeout, Delivery, Dine in), lastOn | name unique in a group; no ways = suits any night |
+| places | name, cuisine, price 1-3, away 5/10/15/30 (minutes), ways[] (Takeout, Delivery, Dine in), url, lastOn | name unique in a group; no ways = suits any night |
 | tonight | night, mode any/in/out, host, picks, status invited/open, deck, dropped, winner | one per group; `tonight_votes` holds the swipes (0/1) |
 | settings | dinners, week | dinners a week needs (default 4), week number |
 | grocery_checks | item key | key includes the amount, so needing more un-ticks an item |
@@ -110,6 +110,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - The starter chooses Eating in, Going out or Either, which filters the places. A place with nothing ticked fits every kind.
 - The deck is about 10 cards. **Everyone's picks come first**, unlike the weekly deck, so each gets a fair shot. Places that won in the last 14 days go last.
 - The first match wins. Every write that sets `winner` checks that there isn't one yet, so two phones can't get different answers. Keep it that way.
+- A place with a link gets an "Order now" button when it wins ("Open their site" on a Going out night). `tidyLink()` allows web addresses only.
 - "Not that one" drops it for the night and carries on. If you both wanted another, that one comes up.
 - "Pick for us" chooses from your own picks while you wait, or from what either of you liked once you've both finished without a match.
 - A night runs until 4 am on the phone's clock; the phone sends the date. Starting on a later night clears the old one.

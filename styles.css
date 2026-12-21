@@ -326,6 +326,8 @@ body[data-route="places"] .toast { bottom: calc(var(--tabbar-h) + var(--tab-pad)
 .tonight-win h2 { font-size: clamp(46px, 16vw, 72px); line-height: .96; letter-spacing: -.05em; overflow-wrap: anywhere; text-wrap: balance; }
 .tonight-win > .sub { margin: 14px 0 26px; color: var(--text); font-size: 17px; font-weight: 400; }
 .tonight-win .swipe-row { margin: 0 0 22px; }
+.tonight-win a.btn-primary { flex: none; margin-bottom: 10px; text-decoration: none; }
+.tonight-win .btn-ghost { flex: none; }
 .tonight-win .button-row { justify-content: center; gap: 28px; margin-top: 8px; }
 .btn-delete[data-el="place-delete"] { justify-self: center; }
 

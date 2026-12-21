@@ -1,6 +1,6 @@
 // APP FILE: the group's places and tonight's swipe over them. Same pattern as state.js, which owns load() and write().
 //
-// places:  [{ id, name, cuisine, price 1-3 or null, ways[], lastOn }]
+// places:  [{ id, name, cuisine, price 1-3 or null, away (minutes) or null, ways[], url, lastOn }]
 // tonight: what js/tonight.js viewTonight() returns, or null when the server hasn't been updated for this yet.
 import { get, set } from './store.js';
 import { write, load, isLive, pendingPlaces, previewLikes as likes, recipeById } from './state.js';
@@ -15,7 +15,7 @@ export const placeByName = (name, exceptId) => get().places.find((p) => keyOf(p.
 
 // ---------- Places ----------
 
-// entry: { name, cuisine, price, ways }. Returns the id.
+// entry: { name, cuisine, price, away, ways, url }. Returns the id.
 export async function savePlace(entry, id) {
   const clash = placeByName(entry.name, id);
   if (clash) throw new Error(`“${clash.name}” is already on your list.`);
