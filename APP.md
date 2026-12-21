@@ -61,6 +61,13 @@ TikTok: the official oEmbed address gives the caption and cover photo only. Noth
 Instagram: its terms forbid automated reading and it offers no official caption, so nothing reads Instagram links. Use screenshots.
 The phone shrinks photos to about 100 KB and saves its own copy, because TikTok cover links expire.
 
+## Generated photos (js/dish.js)
+
+- "Generate photo" on the recipe form draws a placeholder in the style of the demo pictures, from the recipe's name and ingredients. "Try another" redraws it.
+- It's drawn on the phone: free, no AI, no server, works offline and in the demo. Saved like any other photo.
+- It only shows when there's no photo, so a real one is never replaced by accident.
+- New ingredient: add a line to `FOODS`. New kind of dish: add a line to `DISHES`.
+
 ## Sharing from an iPhone (worker/src/share.js, setup in SHARE.md)
 
 - iPhones don't let web apps into the share menu, so two Apple Shortcuts post to `/api/share`: one for links, one for pictures (up to 4).
