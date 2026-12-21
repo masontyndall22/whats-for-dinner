@@ -239,6 +239,15 @@
       ],
       "tags": [
         "Crockpot"
+      ],
+      "sharedWith": [
+        {
+          "id": 2,
+          "name": "The Lees",
+          "waiting": false,
+          "has": true,
+          "changed": false
+        }
       ]
     }
   ],

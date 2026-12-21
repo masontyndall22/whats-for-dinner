@@ -43,11 +43,16 @@ CREATE TABLE IF NOT EXISTS recipes (
   back_week   INTEGER NOT NULL DEFAULT 0,       -- sits out of the deck until this week number
   image_at    TEXT    NOT NULL DEFAULT '',      -- when the photo was saved; '' means no photo
   added_by    TEXT    NOT NULL DEFAULT '',
+  -- A copy of another group's recipe (worker/src/sends.js). NULL and '' on a group's own recipes.
+  source_id   INTEGER,                          -- the recipe it was copied from; that one may be gone
+  source_group INTEGER,                         -- whose it was
+  copied_at   TEXT    NOT NULL DEFAULT '',      -- when it was last copied; updated_at is later once it's been edited
   created_on  TEXT    NOT NULL,                 -- YYYY-MM-DD, kept on edit
   updated_at  TEXT    NOT NULL                  -- ISO timestamp
 );
 
 CREATE INDEX IF NOT EXISTS recipes_group ON recipes (group_id);
+CREATE INDEX IF NOT EXISTS recipes_source ON recipes (source_id);
 
 -- Photos live in their own table so loading the recipe list never reads them.
 CREATE TABLE IF NOT EXISTS recipe_images (
@@ -152,18 +157,20 @@ CREATE TABLE IF NOT EXISTS tonight_votes (
   PRIMARY KEY (place_id, voter)
 );
 
--- Recipes one group has shared with another (worker/src/sends.js). A row is waiting for an answer: adding the copy
--- or saying no thanks removes it.
+-- Recipes one group has shared with another (worker/src/sends.js). One row per recipe per group;
+-- sharing it again reuses the row.
 CREATE TABLE IF NOT EXISTS sends (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   recipe_id   INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,  -- the sender's own recipe
   from_group  INTEGER NOT NULL,
   to_group    INTEGER NOT NULL,
   from_name   TEXT    NOT NULL DEFAULT '',      -- who sent it
-  created_at  TEXT    NOT NULL,
+  status      TEXT    NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'done')),  -- done = they added it or said no
+  created_at  TEXT    NOT NULL,                 -- last sent, or last added: edits after this are changes they don't have
   UNIQUE (recipe_id, to_group)
 );
 CREATE INDEX IF NOT EXISTS sends_to ON sends (to_group);
+CREATE INDEX IF NOT EXISTS sends_from ON sends (from_group);
 
 -- SHELL TABLE: web push subscriptions, one row per phone. Keep in every app.
 CREATE TABLE IF NOT EXISTS push_subs (

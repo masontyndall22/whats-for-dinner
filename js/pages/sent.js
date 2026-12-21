@@ -19,7 +19,7 @@ function renderRow() {
   const groups = [...new Set(list.map((s) => s.fromGroup))];
   const one = list.length === 1;
   box.append(photo(list[0], 'thumb', true),
-    h('div', {}, h('p', { text: one ? `From ${sender(list[0])}` : groups.length === 1 ? `From ${groups[0]}` : `From ${groups.length} groups` }),
+    h('div', {}, h('p', { text: one ? `${list[0].copyId ? 'Update from' : 'From'} ${sender(list[0])}` : groups.length === 1 ? `From ${groups[0]}` : `From ${groups.length} groups` }),
       h('h2', { text: one ? list[0].title : `${plural(list.length, 'recipe')} for you` })),
     h('button', { type: 'button', class: 'btn-white', 'aria-label': one ? `Look at ${list[0].title}` : 'Look at the recipes', onclick: () => go('sent') }, 'Look'));
 }
@@ -46,14 +46,15 @@ function render() {
   }
   const title = titleFor(s);
   let savedId = null;
-  const add = (e) => run(e.currentTarget, async () => { savedId = await keepSent(s); }, 'Added to your recipes').then((ok) => ok && next(() => { view(savedId); go('recipe'); }));
+  const add = (e) => run(e.currentTarget, async () => { savedId = await keepSent(s); }, s.copyId ? 'Updated' : 'Added to your recipes').then((ok) => ok && next(() => { view(savedId); go('recipe'); }));
   const drop = (e) => run(e.currentTarget, () => dropSent(s.id)).then((ok) => ok && next(() => go('recipes')));
   box.append(...[
     h('div', { class: 'hero-wrap' }, photo(s, 'hero', true), h('div', { class: 'hero-text' }, h('h1', { text: s.title }))),
-    h('p', { class: 'sent-from' }, `From ${sender(s)}`, list.length > 1 ? h('span', { text: `1 of ${list.length}` }) : null),
+    h('p', { class: 'sent-from' }, `${s.copyId ? 'Update from' : 'From'} ${sender(s)}`, list.length > 1 ? h('span', { text: `1 of ${list.length}` }) : null),
     h('p', { class: 'sub' }, facts(s), s.sourceUrl ? (facts(s) ? ', from ' : 'From ') : '',
       s.sourceUrl ? h('a', { href: s.sourceUrl, target: '_blank', rel: 'noopener', text: siteName(s.sourceUrl) }) : null),
-    title !== s.title ? h('p', { class: 'note', text: `You already have a recipe with this name, so this one will be saved as “${title}”.` }) : null,
+    s.copyId ? h('p', { class: 'note', text: s.copyEdited ? 'You’ve made your own changes to this recipe. Updating replaces them. Your ratings stay.' : 'This updates the copy you already have. Your ratings stay.' }) : null,
+    title !== s.title && !s.copyId ? h('p', { class: 'note', text: `You already have a recipe with this name, so this one will be saved as “${title}”.` }) : null,
     s.note ? h('p', { class: 'note', text: s.note }) : null,
     h('div', { class: 'section-head' }, h('h2', { text: 'Ingredients' }), s.servings ? h('span', { class: 'fine', text: `Serves ${s.servings}` }) : null),
     s.ingredients.length ? h('ul', { class: 'ingredients' }, lines(s.ingredients)) : h('p', { class: 'fine', text: 'No ingredients saved.' }),
@@ -61,7 +62,7 @@ function render() {
     s.steps.length ? h('ol', { class: 'steps' }, lines(s.steps, true)) : h('p', { class: 'fine', text: 'No steps saved.' }),
     h('div', { class: 'dock' }, h('div', { class: 'button-row' },
       h('button', { type: 'button', class: 'btn-ghost', onclick: drop }, 'No thanks'),
-      h('button', { type: 'button', class: 'btn-primary', onclick: add }, 'Add to our recipes'))),
+      h('button', { type: 'button', class: 'btn-primary', onclick: add }, s.copyId ? 'Update our copy' : 'Add to our recipes'))),
   ].filter(Boolean));
 }
 

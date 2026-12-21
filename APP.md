@@ -19,7 +19,7 @@
 | rounds | host, picks, status invited/open, deck | one per group per week: the invite to swipe and the dealt deck |
 | places | name, cuisine, price 1-3, away 5/10/15/30 (minutes), ways[] (Takeout, Delivery, Dine in), url, lastOn | name unique in a group; no ways = suits any night |
 | tonight | night, mode any/in/out, host, picks, status invited/open, deck, dropped, winner | one per group; `tonight_votes` holds the swipes (0/1) |
-| sends | recipeId, fromGroup, toGroup, fromName | a recipe shared with another group, waiting for an answer; the row goes once they add it or say no |
+| sends | recipeId, fromGroup, toGroup, fromName, status waiting/done | one row per recipe per group it was shared with; sharing again reuses it |
 | settings | dinners, week | dinners a week needs (default 4), week number |
 | grocery_checks | item key | key includes the amount, so needing more un-ticks an item |
 | grocery_extras | title, addedBy | things no recipe asks for |
@@ -35,17 +35,19 @@
 - Use `notifyGroup()`, not `notifyAll()`.
 - Photos are served without a PIN, but only at their exact `?v=` address.
 - 30 wrong PINs an hour from one address locks that address out until the next hour. 40 imports a day per group.
-- One group sees another's recipe in one case only: a row in `sends` addressed to it (next section).
+- One group sees another's recipe in one case only: a waiting row in `sends` addressed to it (next section).
 
 ## Sharing between groups (worker/src/sends.js; not share.js, which is the iPhone share menu)
 
-- **Share** on a recipe opens a list of the other groups; pick one or more. Every group can see every other group's name there, nothing else.
+- **Share** on a recipe opens a list of the other groups; pick one or more, or "Share with everyone". Every group can see every other group's name there, nothing else.
 - They get a notification and a row at the top of Recipes. `#sent` (no tab) shows the whole recipe, one at a time: "Add to our recipes" or "No thanks".
-- Adding makes a **copy**: photo, note and tags come along; ratings and swipes don't. After that the two never affect each other.
+- Adding makes a **copy**: photo, note and tags come along; ratings and swipes don't. After that each group can edit its own; nothing changes by itself.
+- **Updates go by sharing again.** A copy remembers its source (`source_id`). When the sender edits a recipe others have, its page offers "Send the update". They choose "Update our copy" (ratings and swipes stay) or "No thanks", and are warned first if they've edited theirs.
+- Under the name in Recipes: "From The Parkers" on a copy, "Shared with The Lees" on one you've shared.
 - Until they answer, they see the sender's current version, and deleting the recipe takes it back.
 - If they already have that name, the copy is saved as "Chili from The Parkers" (`copyTitle()` in js/sends.js), and the page says so first.
-- The sender isn't told about a no. Once answered, it can be sent again.
-- `keep()` saves in one batch that needs the row to still be there, so two phones can't make two copies. Keep it that way.
+- The sender isn't notified about a no. The Share list shows who has a copy, so it can be sent again to a group that doesn't.
+- `keep()` saves in one batch that needs the row to still be waiting, so two phones can't make two copies. Keep it that way.
 - A recipe that still "Needs a check" can't be shared.
 - Hidden until the Worker sends `sent`, so the site can go live before the Worker does.
 
@@ -164,7 +166,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-21: This week has no dinner counter; open spots are rows you add or remove. Ordering out lives on tonight's dinner, not at the bottom of the page.
 
-- 2026-12-21: sharing between groups sends a copy the other group chooses to add; nothing is shared live.
+- 2026-12-21: sharing between groups sends a copy the other group chooses to add; nothing is shared live. Copies can be edited, and updates go by sharing again.
 
 - 2026-12-20: ordering out is a list of names, not recipes, and each person adds a few picks first.
 

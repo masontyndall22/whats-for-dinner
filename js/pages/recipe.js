@@ -5,11 +5,24 @@ import { recipeById, planned, addToWeek, removeFromWeek, startEdit, factorOf, ma
 import { scaleLine, isHeading } from '../grocery.js';
 import { photo, run, offMessage, facts, rateBox, siteName } from '../ui.js';
 import { go } from '../nav.js';
-import { canShare } from '../sends-state.js';
+import { canShare, behind, sendRecipe } from '../sends-state.js';
+import { sharedText } from '../sends.js';
 import { openShare } from './share.js';
 
 let servings = null; // what the screen is scaled to; null = this week's number, or as written
 let shownId = null;
+
+// Whose recipe it was and where it's been shared, with a way to pass on edits made since.
+function sharing(r) {
+  const late = behind(r);
+  const to = r.from && sharedText({ ...r, from: '' });
+  return [
+    sharedText(r) ? h('p', { class: 'shared-line', text: [sharedText(r), to].filter(Boolean).join('. ') }) : null,
+    late.length ? h('div', { class: 'alert-banner' },
+      h('p', { text: `You’ve changed this since ${late.length === 1 ? late[0].name : `${late.length} groups`} got it.` }),
+      h('button', { type: 'button', class: 'btn-ghost', onclick: (e) => run(e.currentTarget, () => sendRecipe(r.id, late.map((g) => g.id)), 'Update sent') }, 'Send the update')) : null,
+  ];
+}
 
 function render() {
   const { viewing, route, loading } = get();
@@ -34,6 +47,7 @@ function render() {
       h('div', { class: 'recipe-links' },
         canShare() && !r.needsCheck ? h('button', { type: 'button', class: 'btn-link', 'data-el': 'recipe-share', onclick: () => openShare(r.id) }, 'Share') : null,
         h('button', { type: 'button', class: 'btn-link', onclick: () => { startEdit(r.id); go('add'); } }, 'Edit'))),
+    ...sharing(r),
     r.needsCheck ? h('div', { class: 'alert-banner check-banner' },
       h('p', { text: r.ingredients.length ? 'Saved from the share menu. Check the amounts before you cook it.' : 'Saved from the share menu without a recipe. Add the ingredients.' }),
       h('div', { class: 'alert-banner-actions' },

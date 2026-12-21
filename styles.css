@@ -203,6 +203,8 @@ button:disabled { opacity: .5; cursor: wait; }
 /* One recipe */
 .recipe-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .recipe-meta .sub { margin: 0; }
+.recipe-shared { display: block; padding-top: 2px; color: var(--accent); font-size: 14px; overflow-wrap: anywhere; }
+.shared-line { margin: 0 0 12px; color: var(--accent); font-size: 15px; }
 .recipe-links { display: flex; flex: none; gap: 20px; }
 .check-banner { margin: 14px 0 6px; }
 .note { background: var(--bg-2); border-radius: 12px; padding: 12px 14px; margin: 6px 0 0; }

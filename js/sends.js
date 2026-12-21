@@ -8,5 +8,11 @@ export function copyTitle(title, from, taken) {
   return title.slice(0, 120 - tail.length).trim() + tail;
 }
 
+// Under a recipe's name: whose it was, or where it's been shared. '' for the rest.
+export function sharedText(r) {
+  const to = r.sharedWith || [];
+  return r.from ? `From ${r.from}` : to.length === 1 ? `Shared with ${to[0].name}` : to.length ? `Shared with ${to.length} groups` : '';
+}
+
 // "Sam, The Parkers", or just the group when the sender hasn't entered a name.
 export const sender = (s) => [s.fromName, s.fromGroup].filter(Boolean).join(', ');

@@ -2,6 +2,7 @@
 // The only place app data changes. Pages read with get() and react with subscribe() from store.js.
 //
 // recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, image, addedBy, date,
+//            from, sharedWith (see js/sends-state.js),
 //            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
 // places and tonight (ordering out) are loaded here too; what changes them is in js/tonight-state.js.
@@ -186,7 +187,7 @@ export async function saveRecipe(entry, id) {
   const newId = id || Date.now();
   const res = await write(id ? 'PUT' : 'POST', id ? `/api/recipes/${id}` : '/api/recipes', entry, ({ recipes }) => {
     const old = recipes.find((r) => r.id === id);
-    const r = { ...old, ...entry, id: newId, needsCheck: false, image: entry.image ?? old?.image ?? '', date: old?.date || localDate(), addedBy: old?.addedBy ?? get().name };
+    const r = { ...old, ...entry, id: newId, needsCheck: false, image: entry.image ?? old?.image ?? '', sharedWith: old?.sharedWith?.map((g) => ({ ...g, changed: g.has })), date: old?.date || localDate(), addedBy: old?.addedBy ?? get().name };
     return { recipes: old ? recipes.map((x) => (x.id === id ? r : x)) : [...recipes, r] };
   });
   set({ draft: null });

@@ -5,6 +5,7 @@ import { view, planned, nextMeal, addToWeek, removeFromWeek } from '../state.js'
 import { photo, taggedPhoto, run, offMessage, facts, fork, lockedNote } from '../ui.js';
 import { keyOf } from '../format.js';
 import { summary } from '../match.js';
+import { sharedText } from '../sends.js';
 import { usedTags, hasTag } from '../tags.js';
 import { go } from '../nav.js';
 
@@ -45,7 +46,8 @@ function card(r) {
     h('button', { type: 'button', class: 'recipe-open', onclick: () => { view(r.id); go('recipe'); } },
       taggedPhoto(r, tag),
       h('span', { class: 'recipe-title', text: r.title }),
-      h('span', { class: 'recipe-time', text: facts(r, false) })),
+      h('span', { class: 'recipe-time', text: facts(r, false) }),
+      sharedText(r) ? h('span', { class: 'recipe-shared', text: sharedText(r) }) : null),
     h('button', {
       type: 'button', class: `pick${meal ? ' is-on' : ''}`, 'aria-pressed': String(Boolean(meal)),
       'aria-label': meal ? `Take ${r.title} off this week` : `Add ${r.title} to this week`,
