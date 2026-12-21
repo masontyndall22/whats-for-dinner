@@ -6,6 +6,7 @@ import { norm } from '../format.js';
 import { confirmTap, run } from '../ui.js';
 import { choices, spell, MAX_TAGS } from '../tags.js';
 import { lineEditor, showLines } from '../lines.js';
+import { drawDish } from '../dish.js';
 import { go } from '../nav.js';
 import { showPinField } from './settings.js';
 
@@ -13,6 +14,7 @@ let from = 'recipes'; // the tab to go back to
 let tags = []; // picked in the form
 let offered = []; // typed in the form, so they stay on offer when untapped
 let image; // undefined = leave as it is, '' = none, data URL = new photo
+let take = 0; // how many times Generate photo has been tapped, so each tap gives a new picture
 
 function msg(name, text, kind = '') {
   $(name).textContent = text;
@@ -20,11 +22,23 @@ function msg(name, text, kind = '') {
 }
 const linesOf = (name) => $(name).value.split(/\n/).map(norm).filter(Boolean);
 
-function showPhoto(src) {
+// drawn = made by Generate photo just now. A real photo has to be removed before one can be generated over it.
+function showPhoto(src, drawn = false) {
   $('photo-preview').hidden = !src;
   $('photo-remove').hidden = !src;
-  $('photo-label').textContent = src ? 'Change photo' : 'Add a photo';
+  $('photo-label').textContent = src && !drawn ? 'Change photo' : 'Add a photo';
+  $('photo-draw').hidden = Boolean(src) && !drawn;
+  $('photo-draw').textContent = drawn ? 'Try another' : 'Generate photo';
   if (src) $('photo-preview').src = src; else $('photo-preview').removeAttribute('src');
+}
+
+// A drawn placeholder, made on this phone from what's in the form so far (js/dish.js).
+function onDraw() {
+  const dish = { title: norm($('title').value), ingredients: linesOf('ingredients') };
+  if (!dish.title) { toast('Give the recipe a name first.'); $('title').focus(); return; }
+  image = drawDish(dish, take);
+  take += 1;
+  showPhoto(image, true);
 }
 
 // ---------- Tags ----------
@@ -67,6 +81,7 @@ function fill(draft) {
   $('tag-new').value = '';
   renderTags();
   image = d.id ? undefined : d.image || '';
+  take = 0;
   showPhoto(d.id && d.image ? d.photoSrc || d.image : d.image);
   msg('form-msg', '');
 }
@@ -155,6 +170,7 @@ export function initAdd(photoUrl) {
     if (!file) return;
     try { image = await shrinkPhoto(file); showPhoto(image); } catch (err) { msg('form-msg', err.message, 'error'); }
   });
+  $('photo-draw').addEventListener('click', onDraw);
   $('photo-remove').addEventListener('click', () => { image = ''; showPhoto(''); });
   confirmTap($('delete'), 'Delete recipe', 'Tap again to delete', async () => {
     const id = get().draft?.id;
