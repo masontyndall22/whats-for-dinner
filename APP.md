@@ -41,9 +41,10 @@
 Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's [fork] Dinner" wordmark), then + (add a recipe) and the bell, on every tab.
 
 - **Recipes:** search, the next dinner, then every recipe; + on a photo adds it to this week. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
-- **This week:** the dinners picked. "…" on a meal opens its day, servings and remove. Tap "2 of 3 dinners picked" to change how many the week needs. Start a new week.
-  - **Swipe** (`#swipe`, no tab): full screen, opened from the "more to pick" card, or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
-  - **Don’t feel like cooking?** (`#tonight`, no tab): a row at the bottom of This week; once someone starts, it moves to the top. **Your places** (`#places`, no tab) is the list it uses.
+- **This week:** the dinners picked. "…" on a meal opens its day, servings and remove. Each dinner still needed is an "Open spot" row: "Add another dinner" adds one, ✕ removes one (that is the `dinners` setting). Start a new week.
+  - **Tonight card**, at the top: the dinner set for today, with "Order out instead"; "Nothing set for tonight"; or how ordering out is going, with "Cook after all". The dinner on the card is left out of the list below.
+  - **Swipe** (`#swipe`, no tab): full screen, opened from the first open spot, or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
+  - **Order out tonight** (`#tonight`, no tab): opened from the Tonight card. **Your places** (`#places`, no tab) is the list it uses.
 - **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored.
 
 ## Tags (js/tags.js)
@@ -102,7 +103,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - Backups go back in the deck to swipe again. They don't join the new menu by themselves (decided 2026-12-19).
 - When everyone has finished the deck and the week has room, recipes only one person liked are shown to both, without saying who.
 
-## Ordering out: "Don't feel like cooking?" (rules in js/tonight.js; the Worker imports it too)
+## Ordering out tonight (rules in js/tonight.js; the Worker imports it too)
 
 - Separate from the weekly recipe swipe: its own tables, its own files, and it never changes the menu by itself.
 - Each group keeps its own places; anyone in the group can add, edit or remove them. No photos to add and no ratings, on purpose.
@@ -146,6 +147,8 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - 2026-12-20: no pinch or double-tap zoom when opened from the Home Screen. A normal browser tab can still zoom.
 
 - 2026-12-20: sharing is iPhone only and free: Apple Shortcuts, not a native app.
+
+- 2026-12-21: This week has no dinner counter; open spots are rows you add or remove. Ordering out lives on tonight's dinner, not at the bottom of the page.
 
 - 2026-12-20: ordering out is a list of names, not recipes, and each person adds a few picks first.
 
