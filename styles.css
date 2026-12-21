@@ -143,7 +143,7 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em
 .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 44px 24px; }
 .photo-field { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .photo-field img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; }
-.photo-field input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.photo-field input, .scan-btn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .photo-field label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Add a recipe: straight on the page, with a box for each ingredient and step */

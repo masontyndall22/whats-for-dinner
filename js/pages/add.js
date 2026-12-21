@@ -1,7 +1,7 @@
 // APP FILE: import a recipe from a link or pasted text, then check it over and save. Also edits one.
 import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { importRecipe, saveRecipe, deleteRecipe, setDraft, view, shrinkPhoto, findLink } from '../state.js';
+import { importRecipe, importPhotos, saveRecipe, deleteRecipe, setDraft, view, shrinkPhoto, findLink } from '../state.js';
 import { norm } from '../format.js';
 import { confirmTap, run } from '../ui.js';
 import { choices, spell, MAX_TAGS } from '../tags.js';
@@ -87,6 +87,20 @@ async function onImport(text) {
   } finally { btn.disabled = false; }
 }
 
+// Photos or screenshots of a written-down recipe (up to 4 pages).
+async function onPhotos(files) {
+  msg('import-msg', 'Reading your photo…');
+  try {
+    const { draft, notice } = await importPhotos(files);
+    setDraft(draft);
+    msg('import-msg', notice || 'Got it. Check it over, then save.', notice ? '' : 'ok');
+    $('recipe-form').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  } catch (err) {
+    msg('import-msg', err.message, 'error');
+    if (err.needsPin || err.status === 401) showPinField();
+  }
+}
+
 // One tap: read the copied link and import it. iPhone shows its own small "Paste" bubble first.
 async function onPaste() {
   let text = '';
@@ -126,6 +140,11 @@ export function initAdd(photoUrl) {
   $('recipe-form').addEventListener('submit', onSubmit);
   $('import-form').addEventListener('submit', (e) => { e.preventDefault(); onImport($('import-text').value); });
   $('import-paste').addEventListener('click', onPaste);
+  $('import-photos').addEventListener('change', (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    if (files.length) onPhotos(files);
+  });
   $('add-back').addEventListener('click', () => { const id = get().draft?.id; setDraft(null); msg('import-msg', ''); go(id ? 'recipe' : from); });
   $('add-open').addEventListener('click', () => { from = get().route; setDraft(null); go('add'); });
   $('tag-add').addEventListener('click', () => { addTag(); $('tag-new').focus(); });
