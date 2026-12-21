@@ -6,6 +6,8 @@ import { get, subscribe } from './store.js';
 import { load, photoUrl, isDemo, leaveDemo } from './state.js';
 import { initRecipes } from './pages/recipes.js';
 import { initRecipe } from './pages/recipe.js';
+import { initShare } from './pages/share.js';
+import { initSent } from './pages/sent.js';
 import { initAdd } from './pages/add.js';
 import { initSwipe, cardInAir } from './pages/swipe.js';
 import { initPick } from './pages/pick.js';
@@ -67,6 +69,8 @@ $('demo-leave').addEventListener('click', () => leaveDemo().then(showDemo));
 
 initRecipes();
 initRecipe();
+initShare();
+initSent();
 initAdd(photoUrl);
 initSwipe();
 initPick();

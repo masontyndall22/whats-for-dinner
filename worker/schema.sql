@@ -152,6 +152,19 @@ CREATE TABLE IF NOT EXISTS tonight_votes (
   PRIMARY KEY (place_id, voter)
 );
 
+-- Recipes one group has shared with another (worker/src/sends.js). A row is waiting for an answer: adding the copy
+-- or saying no thanks removes it.
+CREATE TABLE IF NOT EXISTS sends (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipe_id   INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,  -- the sender's own recipe
+  from_group  INTEGER NOT NULL,
+  to_group    INTEGER NOT NULL,
+  from_name   TEXT    NOT NULL DEFAULT '',      -- who sent it
+  created_at  TEXT    NOT NULL,
+  UNIQUE (recipe_id, to_group)
+);
+CREATE INDEX IF NOT EXISTS sends_to ON sends (to_group);
+
 -- SHELL TABLE: web push subscriptions, one row per phone. Keep in every app.
 CREATE TABLE IF NOT EXISTS push_subs (
   endpoint    TEXT PRIMARY KEY,                 -- the browser's push URL

@@ -66,6 +66,7 @@ export async function recipesRoute(m, path, request, env, ctx) {
       env.DB.prepare('DELETE FROM votes WHERE recipe_id = ?').bind(id),
       env.DB.prepare('DELETE FROM ratings WHERE recipe_id = ?').bind(id),
       env.DB.prepare('DELETE FROM recipe_images WHERE recipe_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM sends WHERE recipe_id = ?').bind(id),
       env.DB.prepare('DELETE FROM recipes WHERE id = ?').bind(id),
     ]);
     return json({ ok: true, ...(await snapshot(env, body.addedBy)) });

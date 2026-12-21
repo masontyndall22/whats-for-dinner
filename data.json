@@ -389,5 +389,37 @@
     "3": 1,
     "5": 1,
     "7": 1
-  }
+  },
+  "sent": [
+    {
+      "id": 901,
+      "fromGroup": "The Parkers",
+      "fromName": "Dana",
+      "title": "Creamy Tortellini Soup",
+      "sourceUrl": "",
+      "servings": 6,
+      "minutes": 35,
+      "ingredients": [
+        "1 lb Italian sausage",
+        "1 yellow onion, diced",
+        "3 cloves garlic, minced",
+        "4 cups chicken broth",
+        "1 can (14.5 oz) diced tomatoes",
+        "9 oz cheese tortellini",
+        "2 cups baby spinach",
+        "3/4 cup heavy cream"
+      ],
+      "steps": [
+        "Brown the sausage with the onion, then stir in the garlic.",
+        "Add the broth and tomatoes and simmer 10 minutes.",
+        "Add the tortellini and cook until tender.",
+        "Stir in the spinach and cream until the spinach wilts."
+      ],
+      "note": "Even better the next day.",
+      "tags": [
+        "One pan"
+      ],
+      "image": ""
+    }
+  ]
 }

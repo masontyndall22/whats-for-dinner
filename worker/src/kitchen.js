@@ -1,6 +1,6 @@
 // APP FILE: the one snapshot every screen is drawn from.
 //
-//   POST /api/kitchen   {pin, addedBy, endpoint?}  ->  {group, recipes, plan, checks, extras, swipe, places, tonight, updated}
+//   POST /api/kitchen   {pin, addedBy, endpoint?}  ->  {group, recipes, plan, checks, extras, swipe, places, tonight, sent, updated}
 //   A POST so the PIN never sits in an address. Reading needs the PIN too: it says whose kitchen to open.
 //   swipe holds only what that person may see (js/match.js, viewFor).
 //
@@ -33,14 +33,23 @@ const recipeToApi = (r, ratings) => ({
   addedBy: r.added_by, date: r.created_on, updated: r.updated_at,
 });
 
+// A recipe another group has shared (sends.js): only what's needed to look it over.
+const sentToApi = (r) => ({
+  id: r.send_id, fromGroup: r.from_group, fromName: r.from_name,
+  title: r.title, sourceUrl: r.source_url, servings: r.servings, minutes: r.minutes,
+  ingredients: list(r.ingredients), steps: list(r.steps), note: r.note, tags: list(r.tags),
+  image: r.image_at ? `/api/recipes/${r.id}/image?v=${encodeURIComponent(r.image_at)}` : '',
+});
+
 export async function snapshot(env, me) {
   const { votes, limit, week: weekNo, round } = await swipeData(env);
-  const [recipes, plan, checks, extras, ratings] = (await env.DB.batch([
+  const [recipes, plan, checks, extras, ratings, sent] = (await env.DB.batch([
     env.DB.prepare('SELECT * FROM recipes WHERE group_id = ? ORDER BY id').bind(env.group),
     env.DB.prepare(`SELECT * FROM plan WHERE ${MINE} ORDER BY id`).bind(env.group),
     env.DB.prepare('SELECT item_key FROM grocery_checks WHERE group_id = ?').bind(env.group),
     env.DB.prepare('SELECT * FROM grocery_extras WHERE group_id = ? ORDER BY id').bind(env.group),
     env.DB.prepare(`SELECT * FROM ratings WHERE ${MINE} ORDER BY rater`).bind(env.group),
+    env.DB.prepare('SELECT r.*, s.id AS send_id, s.from_name, g.name AS from_group FROM sends s JOIN recipes r ON r.id = s.recipe_id JOIN groups g ON g.id = s.from_group WHERE s.to_group = ? ORDER BY s.id').bind(env.group),
   ])).map((r) => r.results);
   const out = await tonightData(env);
   const week = plan.map((p) => ({ id: p.id, recipeId: p.recipe_id, day: p.day, servings: p.servings, via: p.via, addedBy: p.added_by }));
@@ -54,6 +63,7 @@ export async function snapshot(env, me) {
     places: out.places,
     tonight: viewTonight({ ...out, me: keyOf(me).slice(0, 24) }),
     checks: checks.map((c) => c.item_key.slice(prefix(env).length)),
+    sent: sent.map(sentToApi),
     extras: extras.map((e) => ({ id: e.id, title: e.title, addedBy: e.added_by })),
   };
 }

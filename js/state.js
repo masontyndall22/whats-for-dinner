@@ -5,6 +5,7 @@
 //            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
 // places and tonight (ordering out) are loaded here too; what changes them is in js/tonight-state.js.
+// sent (recipes other groups have shared) is loaded here; what changes it is in js/sends-state.js.
 import { call, hasApi, fetchSnapshot } from './api.js';
 import { get, set, read, store, readJson, storeJson, requirePin, setPin } from './store.js';
 import { API_BASE } from './config.js';
@@ -33,6 +34,7 @@ set({
   viewing: Number(read('viewing')) || null, // recipe open on the recipe page
   swipe: { limit: DEFAULT_LIMIT, week: 1, round: { status: 'none' }, deck: [], more: 0, mine: {}, unseen: [], backups: [], together: [], allDone: false }, // see js/match.js, viewFor
   places: [], tonight: null,                // see js/tonight-state.js
+  sent: null,                               // see js/sends-state.js; null = the server can't share yet
   draft: null,                              // what the Add form starts from: a recipe being edited or an import
 });
 
@@ -49,7 +51,7 @@ const withPending = (checks) => {
 
 // Preview mode: a pretend partner (data.json, "partner") votes the moment you do, so matches can be tried on one phone.
 let partner = {};
-let preview = { votes: [], limit: DEFAULT_LIMIT, week: 1, round: null, places: [], night: null, nightVotes: [] };
+let preview = { votes: [], limit: DEFAULT_LIMIT, week: 1, round: null, places: [], night: null, nightVotes: [], sent: [] };
 let partnerPlaces = {}; // the places the pretend partner likes
 export const previewLikes = () => partnerPlaces;
 
@@ -64,6 +66,7 @@ function apply(snap) {
   // A server that hasn't been updated yet sends no places: tonight stays null and the feature stays hidden.
   data.places = (live() ? snap?.places : preview.places) || [];
   data.tonight = live() ? snap?.tonight || null : viewTonight({ night: preview.night, votes: preview.nightVotes, places: preview.places, me: 'me' });
+  data.sent = live() ? snap?.sent || null : preview.sent;
   if (live()) storeJson(CACHE, data);
   if (data.tonight) data.tonight = { ...data.tonight, mine: { ...data.tonight.mine, ...pendingPlaces } };
   set({ ...data, checks: withPending(data.checks), swipe: { ...data.swipe, mine: { ...data.swipe.mine, ...pendingVotes } }, loading: false, locked: false, error: null });
@@ -82,7 +85,7 @@ function checkKitchen() {
     storeJson(CACHE, null); storeJson(PENDING, null); store('viewing', null);
     pending = {}; pendingVotes = {};
     for (const id of Object.keys(pendingPlaces)) delete pendingPlaces[id];
-    set({ group: null, recipes: [], plan: [], checks: [], extras: [], places: [], tonight: null, viewing: null, draft: null, loading: true });
+    set({ group: null, recipes: [], plan: [], checks: [], extras: [], places: [], tonight: null, sent: null, viewing: null, draft: null, loading: true });
   }
   store('cachePin', pin || null);
 }
@@ -102,7 +105,8 @@ export async function load() {
   if (!get().recipes.length) {
     const cached = live() ? readJson(CACHE) : null;
     // A recipe opened from a notification may be too new to be in there: wait for the server instead of showing "gone".
-    if (cached && (!linked || cached.recipes.some((r) => r.id === linked))) apply(cached);
+    // The same goes for a recipe another group just shared (#sent).
+    if (cached && location.hash !== '#sent' && (!linked || cached.recipes.some((r) => r.id === linked))) apply(cached);
   }
   const started = writes;
   try {
@@ -117,14 +121,14 @@ export async function load() {
       partner = sample.partner || {};
       partnerPlaces = sample.partnerPlaces || {};
       const from = saved || sample;
-      preview = { votes: from.votes || [], limit: from.limit || sample.limit || DEFAULT_LIMIT, week: from.week || 1, round: from.round || null, places: from.places || sample.places || [], night: from.night || null, nightVotes: from.nightVotes || [] };
+      preview = { votes: from.votes || [], limit: from.limit || sample.limit || DEFAULT_LIMIT, week: from.week || 1, round: from.round || null, places: from.places || sample.places || [], night: from.night || null, nightVotes: from.nightVotes || [], sent: from.sent || sample.sent || [] };
       apply(saved || sample);
     }
   } catch (e) {
     if (e.status === 401) {
       refused = get().pin;
       storeJson(CACHE, null);
-      set({ group: null, recipes: [], plan: [], checks: [], extras: [], places: [], tonight: null, locked: true });
+      set({ group: null, recipes: [], plan: [], checks: [], extras: [], places: [], tonight: null, sent: null, locked: true });
     }
     else if (live() && !get().recipes.length && readJson(CACHE)) apply(readJson(CACHE)); // no signal
     set({ loading: false, error: e.message });
@@ -138,7 +142,7 @@ export async function write(method, path, body, change, before) {
     const { recipes, plan, checks, extras } = get();
     const now = { recipes, plan, checks, extras, ...preview };
     const next = { ...now, updated: new Date().toISOString(), ...change(now) };
-    preview = { votes: next.votes, limit: next.limit, week: next.week, round: next.round, places: next.places, night: next.night, nightVotes: next.nightVotes };
+    preview = { votes: next.votes, limit: next.limit, week: next.week, round: next.round, places: next.places, night: next.night, nightVotes: next.nightVotes, sent: next.sent };
     storeJson(PREVIEW, next);
     apply(next);
     return next;

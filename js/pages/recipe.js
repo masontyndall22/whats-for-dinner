@@ -5,6 +5,8 @@ import { recipeById, planned, addToWeek, removeFromWeek, startEdit, factorOf, ma
 import { scaleLine, isHeading } from '../grocery.js';
 import { photo, run, offMessage, facts, rateBox, siteName } from '../ui.js';
 import { go } from '../nav.js';
+import { canShare } from '../sends-state.js';
+import { openShare } from './share.js';
 
 let servings = null; // what the screen is scaled to; null = this week's number, or as written
 let shownId = null;
@@ -29,7 +31,9 @@ function render() {
     h('div', { class: 'recipe-meta' },
       h('p', { class: 'sub' }, facts(r), r.sourceUrl ? (facts(r) ? ', from ' : 'From ') : '',
         r.sourceUrl ? h('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener', text: siteName(r.sourceUrl) }) : null),
-      h('button', { type: 'button', class: 'btn-link', onclick: () => { startEdit(r.id); go('add'); } }, 'Edit')),
+      h('div', { class: 'recipe-links' },
+        canShare() && !r.needsCheck ? h('button', { type: 'button', class: 'btn-link', 'data-el': 'recipe-share', onclick: () => openShare(r.id) }, 'Share') : null,
+        h('button', { type: 'button', class: 'btn-link', onclick: () => { startEdit(r.id); go('add'); } }, 'Edit'))),
     r.needsCheck ? h('div', { class: 'alert-banner check-banner' },
       h('p', { text: r.ingredients.length ? 'Saved from the share menu. Check the amounts before you cook it.' : 'Saved from the share menu without a recipe. Add the ingredients.' }),
       h('div', { class: 'alert-banner-actions' },
