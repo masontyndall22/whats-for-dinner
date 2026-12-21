@@ -154,17 +154,16 @@
 
     <!-- THIS WEEK -->
     <section class="page" data-page="week" hidden>
-      <button type="button" class="week-count" data-el="week-count" aria-expanded="false" aria-controls="week-limit"><span data-el="week-sub"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
-      <div class="week-limit" id="week-limit" data-el="week-limit" hidden><span>Dinners this week</span><div class="stepper" data-el="week-stepper"></div></div>
       <div class="alert-banner" data-el="rate-last" hidden>
         <p data-el="rate-last-text"></p>
         <button type="button" class="btn-ghost" data-el="rate-last-open">Rate them</button>
       </div>
       <div data-el="week-tonight"></div>
+      <div data-el="week-invite" class="week-invite"></div>
       <ul data-el="week-list" class="week-list"></ul>
+      <button type="button" class="week-add" data-el="week-add" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add another dinner</span></button>
       <div data-el="week-swipe"></div>
       <div data-el="week-backups" class="backups"></div>
-      <button type="button" class="swipe-row" data-el="week-out" hidden>Don’t feel like cooking?<small>Order out or go out</small></button>
       <div class="week-actions" data-el="week-actions" hidden>
         <button type="button" class="btn-quiet" data-el="week-clear">Start a new week</button>
       </div>
@@ -179,7 +178,7 @@
       <div class="dock" data-el="pick-dock"><button type="button" class="btn-primary" data-el="pick-go"></button></div>
     </section>
 
-    <!-- TONIGHT: "Don't feel like cooking?" Pick a few places, then swipe on them together -->
+    <!-- TONIGHT: ordering out. Pick a few places, then swipe on them together -->
     <section class="page" data-page="tonight" hidden>
       <div class="tonight-head">
         <button type="button" class="btn-back" data-el="tonight-close">This week</button>

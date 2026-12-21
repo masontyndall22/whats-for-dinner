@@ -1,4 +1,4 @@
-// APP FILE: "Don't feel like cooking?". One page with three faces: pick a few places, swipe on them, and the winner.
+// APP FILE: ordering out tonight. One page with three faces: pick a few places, swipe on them, and the winner.
 // The rules are in js/tonight.js; the data and actions in js/tonight-state.js.
 import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
@@ -44,7 +44,7 @@ function renderPick(t) {
   const invited = t.status === 'invited';
   const kind = invited ? t.mode : mode;
   const suits = places.filter((p) => fits(p, kind) || picks.includes(p.id));
-  $('tonight-title').textContent = invited ? `${t.host} doesn’t want to cook` : 'Don’t feel like cooking?';
+  $('tonight-title').textContent = invited ? `${t.host} wants to order out` : 'Order out tonight';
   $('tonight-sub').textContent = invited
     ? `${t.picked ? `They picked ${t.picked}. ` : ''}Add up to ${MAX_TONIGHT}${kind === 'any' ? '' : kind === 'in' ? ' for eating in' : ' for going out'}, then swipe. The first place you both like wins.`
     : `Pick up to ${MAX_TONIGHT} places that sound good, then invite the other person.`;
