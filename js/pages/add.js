@@ -1,9 +1,9 @@
 // APP FILE: import a recipe from a link or pasted text, then check it over and save. Also edits one.
 import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { importRecipe, importPhotos, saveRecipe, deleteRecipe, setDraft, view, shrinkPhoto, findLink } from '../state.js';
+import { importRecipe, importPhotos, saveRecipe, deleteRecipe, recipeById, setDraft, view, shrinkPhoto, findLink } from '../state.js';
 import { norm } from '../format.js';
-import { confirmTap, run } from '../ui.js';
+import { run } from '../ui.js';
 import { choices, spell, MAX_TAGS } from '../tags.js';
 import { lineEditor, showLines } from '../lines.js';
 import { drawDish } from '../dish.js';
@@ -22,14 +22,32 @@ function msg(name, text, kind = '') {
 }
 const linesOf = (name) => $(name).value.split(/\n/).map(norm).filter(Boolean);
 
+// ---------- Unsaved changes ----------
+// before: the form as it was last saved. For a new recipe that's an empty form, so an import counts as unsaved.
+
+let before = null;
+const EMPTY = { fields: JSON.stringify(['', '', '', '', '', '', [], [], []]), image: '' };
+const nowIn = () => ({
+  fields: JSON.stringify([...['title', 'source-url', 'servings', 'minutes', 'note', 'tag-new'].map((n) => norm($(n).value)), linesOf('ingredients'), linesOf('steps'), tags]),
+  image,
+});
+
+function showChanged() {
+  if (!before) return;
+  const now = nowIn();
+  const changed = now.fields !== before.fields || now.image !== before.image;
+  $('form-bar').classList.toggle('is-changed', changed);
+  $('submit').textContent = !changed ? 'Save' : get().draft?.id ? 'Save changes' : 'Save recipe';
+}
+
 // drawn = made by Generate photo just now. A real photo has to be removed before one can be generated over it.
 function showPhoto(src, drawn = false) {
-  $('photo-preview').hidden = !src;
-  $('photo-remove').hidden = !src;
+  $('photo-shot').hidden = !src;
   $('photo-label').textContent = src && !drawn ? 'Change photo' : 'Add a photo';
   $('photo-draw').hidden = Boolean(src) && !drawn;
   $('photo-draw').textContent = drawn ? 'Try another' : 'Generate photo';
   if (src) $('photo-preview').src = src; else $('photo-preview').removeAttribute('src');
+  showChanged();
 }
 
 // A drawn placeholder, made on this phone from what's in the form so far (js/dish.js).
@@ -84,6 +102,8 @@ function fill(draft) {
   take = 0;
   showPhoto(d.id && d.image ? d.photoSrc || d.image : d.image);
   msg('form-msg', '');
+  before = d.id ? nowIn() : EMPTY;
+  showChanged();
 }
 
 async function onImport(text) {
@@ -172,7 +192,18 @@ export function initAdd(photoUrl) {
   });
   $('photo-draw').addEventListener('click', onDraw);
   $('photo-remove').addEventListener('click', () => { image = ''; showPhoto(''); });
-  confirmTap($('delete'), 'Delete recipe', 'Tap again to delete', async () => {
+  // Typing, taps on tags and ✕, and Backspace in an empty box all change the form.
+  for (const type of ['input', 'click', 'keyup']) $('recipe-form').addEventListener(type, showChanged);
+  $('delete').addEventListener('click', () => {
+    const r = recipeById(get().draft?.id);
+    if (!r) return;
+    $('delete-ask-title').textContent = `Delete “${r.title}”?`;
+    $('delete-ask').showModal();
+  });
+  $('delete-no').addEventListener('click', () => $('delete-ask').close());
+  $('delete-ask').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // a tap outside the box
+  $('delete-yes').addEventListener('click', async () => {
+    $('delete-ask').close();
     const id = get().draft?.id;
     if (id && await run($('delete'), () => deleteRecipe(id), 'Recipe deleted')) go('recipes');
   });

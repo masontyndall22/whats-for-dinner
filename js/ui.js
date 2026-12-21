@@ -25,15 +25,6 @@ export async function run(btn, action, done) {
   try { const r = await action(); if (done) toast(typeof done === 'function' ? done(r) : done); return true; } catch (err) { showError(err); return false; } finally { if (btn) btn.disabled = false; }
 }
 
-// First tap arms the button, second tap within 3 seconds does it.
-export function confirmTap(btn, label, armed, action) {
-  btn.addEventListener('click', () => {
-    if (btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = label; action(); return; }
-    btn.dataset.armed = '1'; btn.textContent = armed;
-    setTimeout(() => { btn.dataset.armed = ''; btn.textContent = label; }, 3000);
-  });
-}
-
 // After taking a meal off: say so if a backup match moved into its place.
 export const offMessage = (movedUp) => (movedUp ? `${movedUp} moves up from your backups` : 'Off this week’s menu');
 
