@@ -142,6 +142,16 @@
       </form>
     </section>
 
+    <!-- Are you sure? before deleting a recipe -->
+    <dialog class="ask" data-el="delete-ask" aria-labelledby="delete-ask-title">
+      <h2 id="delete-ask-title" data-el="delete-ask-title"></h2>
+      <p>This removes the recipe, its photo and its ratings for everyone in your group. It can’t be undone.</p>
+      <div class="ask-buttons">
+        <button type="button" class="btn-ghost" data-el="delete-no" autofocus>Keep it</button>
+        <button type="button" class="btn-danger" data-el="delete-yes">Delete</button>
+      </div>
+    </dialog>
+
     <!-- THIS WEEK -->
     <section class="page" data-page="week" hidden>
       <button type="button" class="week-count" data-el="week-count" aria-expanded="false" aria-controls="week-limit"><span data-el="week-sub"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>

@@ -1,9 +1,9 @@
 // APP FILE: import a recipe from a link or pasted text, then check it over and save. Also edits one.
 import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { importRecipe, importPhotos, saveRecipe, deleteRecipe, setDraft, view, shrinkPhoto, findLink } from '../state.js';
+import { importRecipe, importPhotos, saveRecipe, deleteRecipe, recipeById, setDraft, view, shrinkPhoto, findLink } from '../state.js';
 import { norm } from '../format.js';
-import { confirmTap, run } from '../ui.js';
+import { run } from '../ui.js';
 import { choices, spell, MAX_TAGS } from '../tags.js';
 import { lineEditor, showLines } from '../lines.js';
 import { drawDish } from '../dish.js';
@@ -194,7 +194,16 @@ export function initAdd(photoUrl) {
   $('photo-remove').addEventListener('click', () => { image = ''; showPhoto(''); });
   // Typing, taps on tags and ✕, and Backspace in an empty box all change the form.
   for (const type of ['input', 'click', 'keyup']) $('recipe-form').addEventListener(type, showChanged);
-  confirmTap($('delete'), 'Delete', 'Tap again', async () => {
+  $('delete').addEventListener('click', () => {
+    const r = recipeById(get().draft?.id);
+    if (!r) return;
+    $('delete-ask-title').textContent = `Delete “${r.title}”?`;
+    $('delete-ask').showModal();
+  });
+  $('delete-no').addEventListener('click', () => $('delete-ask').close());
+  $('delete-ask').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // a tap outside the box
+  $('delete-yes').addEventListener('click', async () => {
+    $('delete-ask').close();
     const id = get().draft?.id;
     if (id && await run($('delete'), () => deleteRecipe(id), 'Recipe deleted')) go('recipes');
   });

@@ -64,6 +64,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 ## The recipe form (js/pages/add.js)
 
 - Back, Delete and Save sit in a bar at the top (`form-bar`). Once anything has changed, or an import is waiting to be saved, the bar stays on screen while scrolling and Save turns solid blue.
+- Delete asks "Are you sure?" first, in a box that names the recipe (`delete-ask`).
 
 ## Generated photos (js/dish.js)
 

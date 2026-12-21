@@ -163,6 +163,12 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em
 .form-bar .btn-ghost { min-height: 44px; }
 .form-bar.is-changed .btn-ghost { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .form-bar .form-msg { flex-basis: 100%; padding: 6px 0 2px; }
+/* Are you sure? The padding is on the parts inside, so a tap on the dialog itself is a tap outside. */
+.ask { width: min(340px, calc(100vw - 40px)); padding: 0; border: 0; border-radius: 20px; background: var(--bg-2); color: var(--text); }
+.ask::backdrop { background: rgba(0,0,0,.65); }
+.ask h2 { padding: 22px 20px 0; overflow-wrap: anywhere; }
+.ask p { margin: 0; padding: 8px 20px 20px; color: var(--muted); }
+.ask-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 20px 20px; }
 .btn-delete { min-height: 44px; padding: 0; border: 0; background: none; color: var(--bad); font-weight: 500; }
 .recipe-form :is(input, textarea) { background: var(--bg-2); border-color: transparent; }
 .field-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: -4px; }
