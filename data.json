@@ -290,5 +290,104 @@
     ],
     "status": "invited",
     "deck": []
+  },
+  "places": [
+    {
+      "id": 4,
+      "name": "Blue Door Sushi",
+      "cuisine": "Sushi",
+      "price": 3,
+      "ways": [
+        "Takeout",
+        "Dine in"
+      ],
+      "lastOn": "",
+      "away": 30,
+      "url": ""
+    },
+    {
+      "id": 3,
+      "name": "El Camino",
+      "cuisine": "Mexican",
+      "price": 2,
+      "ways": [
+        "Takeout",
+        "Dine in"
+      ],
+      "lastOn": "",
+      "away": 15,
+      "url": ""
+    },
+    {
+      "id": 6,
+      "name": "Golden Wok",
+      "cuisine": "Chinese",
+      "price": 1,
+      "ways": [
+        "Takeout",
+        "Delivery"
+      ],
+      "lastOn": "",
+      "away": 10,
+      "url": "https://example.com/"
+    },
+    {
+      "id": 2,
+      "name": "Sal’s Pizza",
+      "cuisine": "Pizza",
+      "price": 1,
+      "ways": [
+        "Takeout",
+        "Delivery",
+        "Dine in"
+      ],
+      "lastOn": "",
+      "away": 5,
+      "url": ""
+    },
+    {
+      "id": 5,
+      "name": "Smoke & Salt",
+      "cuisine": "Barbecue",
+      "price": 2,
+      "ways": [
+        "Takeout",
+        "Dine in"
+      ],
+      "lastOn": "",
+      "away": 15,
+      "url": "https://example.com/"
+    },
+    {
+      "id": 1,
+      "name": "Thai Basil",
+      "cuisine": "Thai",
+      "price": 2,
+      "ways": [
+        "Takeout",
+        "Delivery"
+      ],
+      "lastOn": "",
+      "away": 10,
+      "url": "https://example.com/"
+    },
+    {
+      "id": 7,
+      "name": "The Corner Grill",
+      "cuisine": "Burgers",
+      "price": 2,
+      "ways": [
+        "Dine in"
+      ],
+      "lastOn": "",
+      "away": 5,
+      "url": ""
+    }
+  ],
+  "partnerPlaces": {
+    "1": 1,
+    "3": 1,
+    "5": 1,
+    "7": 1
   }
 }

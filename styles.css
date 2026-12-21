@@ -47,7 +47,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: squa
   display: flex; align-items: center; justify-content: space-between;
   max-width: 680px; margin: 0 auto; height: calc(var(--sat) + var(--topbar-h)); padding: calc(var(--sat) + 8px) 10px 0 20px;
 }
-body:is([data-route="recipe"], [data-route="add"], [data-route="swipe"]) .topbar { display: none; }
+body:is([data-route="recipe"], [data-route="add"], [data-route="swipe"], [data-route="tonight"], [data-route="places"]) .topbar { display: none; }
 .topbar h1 { font-size: 30px; line-height: 1.1; letter-spacing: -.035em; white-space: nowrap; }
 .topbar-right { display: flex; gap: 4px; }
 
@@ -288,6 +288,56 @@ body[data-route="pick"] .toast { bottom: calc(var(--sab) + 96px); }
 .pick-more.is-invite .btn-primary { background: var(--bg); color: #fff; }
 .pick-more .button-row { align-items: center; gap: 18px; }
 
+/* Ordering out: your places, and tonight's swipe over them. js/place-art.js draws the pictures */
+.swipe-row.is-tonight { margin: 8px 0 22px; color: var(--accent); font-weight: 500; }
+.swipe-row.is-tonight > span { min-width: 0; overflow-wrap: anywhere; }
+.swipe-row.is-tonight small { flex: none; font-weight: 400; }
+body[data-route="tonight"] { padding-bottom: 0; overflow-x: clip; }
+body[data-route="tonight"] .tabbar { display: none; }
+body[data-route="tonight"] .toast { bottom: calc(max(14px, var(--sab)) + 116px); }
+body[data-route="tonight"] .dock { bottom: 0; padding-bottom: max(16px, var(--sab)); }
+body[data-route="places"] { padding-bottom: calc(var(--tabbar-h) + var(--tab-pad) + 96px); }
+body[data-route="places"] .toast { bottom: calc(var(--tabbar-h) + var(--tab-pad) + 84px); }
+.tonight-head { display: flex; align-items: flex-end; justify-content: space-between; }
+.tonight-head .btn-link { padding: calc(var(--sat) + 14px) 0 4px; }
+.tonight-pick { padding-bottom: calc(var(--sab) + 110px); }
+.page[data-page="tonight"].is-stage { display: flex; flex-direction: column; min-height: 420px; height: 100dvh; padding-bottom: max(14px, var(--sab)); }
+.tonight-stage { margin-top: 8px; }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 14px; background: var(--bg-2); }
+.modes button { min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 15px; font-weight: 500; }
+.modes button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.place-list { margin-top: 6px; }
+.place-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; text-align: left; }
+.place-row > span:first-child { flex: 1; min-width: 0; }
+.place-row b { display: block; font-size: 18px; font-weight: 500; line-height: 1.22; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.place-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 15px; }
+.place-row > svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.place-mark { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1.5px solid #6a727c; border-radius: 50%; color: var(--muted); }
+.place-mark .mark-plus, .place-mark .mark-plus::after { width: 12px; }
+.place-mark .mark-check { width: 7px; height: 13px; }
+.place-row[aria-pressed="true"] .place-mark { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.place-card { background: #2b3036; }
+.place-art, .win-art { display: block; width: 100%; object-fit: cover; pointer-events: none; }
+.place-art { height: 78%; }
+.place-art.is-fork, .win-art.is-fork { display: grid; place-items: center; background: #2b3036; }
+.is-fork .fork { height: 46%; opacity: .9; }
+.place-card .card-text { padding: 130px 24px 26px; background: linear-gradient(to top, #2b3036 42%, rgba(43,48,54,.86) 62%, rgba(43,48,54,0)); }
+.place-card h2 { font-size: clamp(38px, 12vw, 54px); line-height: .98; letter-spacing: -.05em; }
+.place-card .card-text p { margin-top: 10px; font-size: 18px; }
+.place-card .card-tags { margin-top: 14px; }
+.deck-empty .button-row { align-items: center; gap: 20px; }
+.tonight-win { height: 100%; padding: 0 12px 8px; display: flex; flex-direction: column; justify-content: flex-end; overflow-y: auto; }
+.win-art { flex: 1 1 0; min-height: 120px; margin-bottom: 20px; border-radius: 22px; }
+.tonight-win > :not(.win-art) { flex: none; }
+.tonight-win > p { margin: 0 0 8px; color: var(--accent); font-weight: 500; }
+.tonight-win h2 { font-size: clamp(42px, 14vw, 62px); line-height: .96; letter-spacing: -.05em; overflow-wrap: anywhere; text-wrap: balance; }
+.tonight-win > .sub { margin: 14px 0 26px; color: var(--text); font-size: 17px; font-weight: 400; }
+.tonight-win .swipe-row { margin: 0 0 22px; }
+.tonight-win a.btn-primary { flex: none; margin-bottom: 10px; text-decoration: none; }
+.tonight-win .btn-ghost { flex: none; }
+.tonight-win .button-row { justify-content: center; gap: 28px; margin-top: 8px; }
+.btn-delete[data-el="place-delete"] { justify-self: center; }
+
 /* It's a match */
 .match { position: fixed; inset: 0; z-index: 45; background: var(--bg); animation: fade .2s ease-out; }
 .match::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 34%, rgba(23,25,28,.1) 72%); }
@@ -404,10 +454,12 @@ body[data-route="pick"] .toast { bottom: calc(var(--sab) + 96px); }
 }
 .demo-bar button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; }
 body.is-demo { padding-top: calc(var(--sat) + 44px); }
-body.is-demo .topbar, body.is-demo .btn-back, body.is-demo .form-bar { --sat: 0px; }
+body.is-demo .topbar, body.is-demo .btn-back, body.is-demo .tonight-head, body.is-demo .form-bar { --sat: 0px; }
 body.is-demo .form-bar { top: calc(env(safe-area-inset-top, 0px) + 44px); }
 body.is-demo .round-back { top: calc(var(--sat) + 60px); }
 body.is-demo .page[data-page="swipe"] { min-height: 380px; margin-top: 0; height: calc(100dvh - var(--sat) - 44px); }
+
+body.is-demo .page[data-page="tonight"].is-stage { min-height: 380px; height: calc(100dvh - var(--sat) - 44px); }
 
 /* Groups, in Settings */
 .groups .fine { margin: 0; }

@@ -9,7 +9,7 @@
 //
 // Every route starts with:  env = await enter(request, body, env);
 // From then on env.group is the group's id, and EVERY query must be limited to it:
-//   recipes, grocery_checks, grocery_extras, push_subs have a group_id column.
+//   recipes, grocery_checks, grocery_extras, places, tonight, push_subs have a group_id column.
 //   plan, votes, ratings, recipe_images belong to a recipe: use the MINE condition below.
 import { fail, json, readBody, norm, now } from './lib.js';
 import { notifyAll } from './push.js';

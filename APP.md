@@ -17,6 +17,8 @@
 | votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone. `seen` = that person has been shown the match |
 | ratings | recipeId, rater (name), stars 1-5, cleanup 1-3 | one per person per recipe, kept for good; the app shows averages |
 | rounds | host, picks, status invited/open, deck | one per group per week: the invite to swipe and the dealt deck |
+| places | name, cuisine, price 1-3, away 5/10/15/30 (minutes), ways[] (Takeout, Delivery, Dine in), url, lastOn | name unique in a group; no ways = suits any night |
+| tonight | night, mode any/in/out, host, picks, status invited/open, deck, dropped, winner | one per group; `tonight_votes` holds the swipes (0/1) |
 | settings | dinners, week | dinners a week needs (default 4), week number |
 | grocery_checks | item key | key includes the amount, so needing more un-ticks an item |
 | grocery_extras | title, addedBy | things no recipe asks for |
@@ -27,7 +29,7 @@
 
 - Unlike the template, **reading needs the PIN too**, because the PIN says whose kitchen to open.
 - Every route starts with `env = await enter(request, body, env)`, never `checkPin()`. Then `env.group` is the group's id.
-- **Every query must be limited to the group:** `group_id = ?` on recipes, grocery_checks, grocery_extras and push_subs; the `MINE` condition on plan, votes, ratings and recipe_images.
+- **Every query must be limited to the group:** `group_id = ?` on recipes, grocery_checks, grocery_extras, places, tonight and push_subs; the `MINE` condition on plan, votes, ratings and recipe_images.
 - `title_key`, `item_key` and `settings.name` carry `prefix(env)` so two groups can use the same value.
 - Use `notifyGroup()`, not `notifyAll()`.
 - Photos are served without a PIN, but only at their exact `?v=` address.
@@ -41,6 +43,7 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 - **Recipes:** search, the next dinner, then every recipe; + on a photo adds it to this week. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
 - **This week:** the dinners picked. "…" on a meal opens its day, servings and remove. Tap "2 of 3 dinners picked" to change how many the week needs. Start a new week.
   - **Swipe** (`#swipe`, no tab): full screen, opened from the "more to pick" card, or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
+  - **Don’t feel like cooking?** (`#tonight`, no tab): a row at the bottom of This week; once someone starts, it moves to the top. **Your places** (`#places`, no tab) is the list it uses.
 - **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored.
 
 ## Tags (js/tags.js)
@@ -99,16 +102,29 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - Backups go back in the deck to swipe again. They don't join the new menu by themselves (decided 2026-12-19).
 - When everyone has finished the deck and the week has room, recipes only one person liked are shown to both, without saying who.
 
+## Ordering out: "Don't feel like cooking?" (rules in js/tonight.js; the Worker imports it too)
+
+- Separate from the weekly recipe swipe: its own tables, its own files, and it never changes the menu by itself.
+- Each group keeps its own places; anyone in the group can add, edit or remove them. No photos to add and no ratings, on purpose.
+- One person picks up to 3 places and invites; the other adds up to 3. Picks count as a yes. A place typed in while picking is saved to the list.
+- The starter chooses Eating in, Going out or Either, which filters the places. A place with nothing ticked fits every kind.
+- The deck is about 10 cards. **Everyone's picks come first**, unlike the weekly deck, so each gets a fair shot. Places that won in the last 14 days go last.
+- **Card pictures** (js/place-art.js) are drawn on the phone from the kind of food, or else the place's name, with the same tool as Generate photo. Unknown food gets the logo's fork. New kind of food: add a line to `KINDS`.
+- The first match wins. Every write that sets `winner` checks that there isn't one yet, so two phones can't get different answers. Keep it that way.
+- A place with a link gets an "Order now" button when it wins ("Open their site" on a Going out night). `tidyLink()` allows web addresses only.
+- "Not that one" drops it for the night and carries on. If you both wanted another, that one comes up.
+- "Pick for us" chooses from your own picks while you wait, or from what either of you liked once you've both finished without a match.
+- A night runs until 4 am on the phone's clock; the phone sends the date. Starting on a later night clears the old one.
+- If a dinner is planned for that day, the winner's screen offers to move it to "Any day".
+- The feature stays hidden until the Worker sends `tonight`, so the site can go live before the Worker does.
+
 ## Notifications
 
+- Someone doesn't want to cook, a reminder, "they're in", a winner, or a winner turned down → the other phone.
 - An invite, a reminder, and "they're in, time to swipe" → the other phone.
 - A match → the other phone (the one swiping sees it on screen).
 - A recipe saved from the share menu → every subscribed phone in the group, the sharer's too.
 - New recipe, or a meal added to this week → every other subscribed phone.
-
-## Still to build
-
-- **Tonight:** quick swipe over dine-out places they add themselves (cuisine, price). First match wins.
 
 ## Decisions and preferences
 
@@ -131,9 +147,12 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-20: sharing is iPhone only and free: Apple Shortcuts, not a native app.
 
+- 2026-12-20: ordering out is a list of names, not recipes, and each person adds a few picks first.
+
 ## Database migrations run
 
 - 0002_groups.sql: run it before deploying app v6.
 - 0003_swipe_invites.sql: run it before deploying app v11.
 - 0004_recipe_tags.sql: run it before deploying app v13.
 - 0005_needs_check.sql: run it before deploying app v17.
+- 0006_tonight.sql: run it before deploying app v20.
