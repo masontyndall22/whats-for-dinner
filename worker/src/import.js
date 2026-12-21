@@ -3,15 +3,18 @@
 //
 //   POST /api/import         {pin, url} or {pin, text}  -> {ok, draft, text, notice}
 //   POST /api/import/image   {pin, url}                 -> the picture's bytes, for the phone to shrink
+//   POST /api/import/photo   {pin, images: [dataUrl]}   -> {ok, draft, text, notice}, read from photos of a recipe
 //
 // Order of attempts: the page's own recipe data (schema.org JSON-LD, which most recipe sites publish)
 // -> the AI, if ANTHROPIC_API_KEY is set -> hand the raw text back and let the phone split it up.
 import { fail, json, readBody, norm } from './lib.js';
-import { readRecipe } from './ai.js';
+import { readRecipe, readRecipePhotos } from './ai.js';
 import { enter, countImport } from './groups.js';
 
 const MAX_PAGE = 4_000_000;
 const MAX_IMAGE = 12_000_000;
+const MAX_PHOTOS = 4;
+const MAX_PHOTO_CHARS = 2_500_000; // one shrunk photo as a data URL
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; WhatsForDinner/1.0; personal recipe box)', 'Accept-Language': 'en-US,en;q=0.9' };
 
 export async function importRoute(m, path, request, env) {
@@ -25,6 +28,21 @@ export async function importRoute(m, path, request, env) {
     if (!/^image\/(?!svg)/i.test(type)) fail(422, 'That link isn’t a picture.');
     if (Number(res.headers.get('Content-Length')) > MAX_IMAGE) fail(422, 'That picture is too large.');
     return new Response(res.body, { headers: { 'Content-Type': type } });
+  }
+  if (path === '/api/import/photo') {
+    const images = Array.isArray(body.images) ? body.images : [];
+    if (!images.length || images.length > MAX_PHOTOS || images.some((i) => typeof i !== 'string' || i.length > MAX_PHOTO_CHARS)) {
+      fail(400, `Pick 1 to ${MAX_PHOTOS} photos of the recipe.`);
+    }
+    if (!env.ANTHROPIC_API_KEY) fail(422, 'Reading photos isn’t set up on the server yet. Type the recipe in, or paste its text.');
+    await countImport(env);
+    const ai = await readRecipePhotos(env, images);
+    if (!ai) fail(502, 'Couldn’t read that photo just now. Try again, or type the recipe in.');
+    const draft = { title: ai.title, imageUrl: '', sourceUrl: '', servings: ai.servings || null, minutes: ai.minutes || null, ingredients: ai.ingredients, steps: ai.steps };
+    return json({
+      ok: true, draft, text: '',
+      notice: draft.ingredients.length ? 'Read from your photo. Check every amount, then save.' : 'No recipe found in that photo. Try a clearer picture, or type it in.',
+    });
   }
   if (path !== '/api/import') return null;
   await countImport(env);

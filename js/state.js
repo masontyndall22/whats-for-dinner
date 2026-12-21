@@ -195,6 +195,16 @@ export async function importRecipe(input) {
   return { draft: filled, notice: found && isLink ? 'Read from the caption. Check the amounts against the video.' : notice };
 }
 
+// files: 1 to 4 photos or screenshots of a recipe (handwritten or printed). Returns { draft, notice }.
+export async function importPhotos(files) {
+  if (!files.length) throw new Error('Pick a photo of the recipe first.');
+  if (!live()) throw new Error(isDemo() ? 'Photos are off in the demo.' : 'Photos work once the server is set up.');
+  const images = [];
+  for (const f of files.slice(0, 4)) images.push(await shrinkPhoto(f, 1600, 0.85)); // bigger than recipe photos so handwriting stays readable
+  const { draft, notice } = await call('POST', '/api/import/photo', { pin: requirePin(), images });
+  return { draft, notice };
+}
+
 function fromText(text, base) {
   const t = splitText(text);
   if (!t.ingredients.length && !base.sourceUrl) throw new Error('No ingredients found in that text. Put each ingredient on its own line and try again.');
@@ -204,13 +214,13 @@ function fromText(text, base) {
 // ---------- Photos ----------
 // Shrunk on the phone (about 100 KB) so they load fast and fit in the database.
 
-export async function shrinkPhoto(blob) {
+export async function shrinkPhoto(blob, max = 900, quality = 0.78) {
   const url = URL.createObjectURL(blob);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * scale);
     c.height = Math.round(img.naturalHeight * scale);
@@ -218,7 +228,7 @@ export async function shrinkPhoto(blob) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.78);
+    return c.toDataURL('image/jpeg', quality);
   } catch { throw new Error('That photo couldn’t be opened. Try a different one.'); } finally { URL.revokeObjectURL(url); }
 }
 
