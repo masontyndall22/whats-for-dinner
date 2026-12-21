@@ -80,7 +80,12 @@
 
     <!-- ADD / EDIT -->
     <section class="page" data-page="add" hidden>
-      <button type="button" class="btn-back" data-el="add-back">Back</button>
+      <div class="form-bar" data-el="form-bar">
+        <button type="button" class="btn-back" data-el="add-back">Back</button>
+        <button class="btn-delete" type="button" data-el="delete" hidden>Delete</button>
+        <button class="btn-ghost" type="submit" form="recipe-form" data-el="submit">Save</button>
+        <p class="form-msg" data-el="form-msg" role="status"></p>
+      </div>
       <div class="page-head"><h1 data-el="form-title">Add a recipe</h1></div>
       <div class="card" data-el="import-card">
         <form class="form" data-el="import-form" novalidate>
@@ -96,12 +101,16 @@
           <p class="form-msg" data-el="import-msg" role="status"></p>
         </form>
       </div>
-      <form class="form recipe-form" data-el="recipe-form" novalidate>
+      <form class="form recipe-form" id="recipe-form" data-el="recipe-form" novalidate>
         <div class="photo-field">
-          <img data-el="photo-preview" alt="Recipe photo" hidden>
-          <label class="btn-ghost"><span data-el="photo-label">Add a photo</span><input type="file" accept="image/*" data-el="photo-file"></label>
-          <button type="button" class="btn-ghost" data-el="photo-draw">Generate photo</button>
-          <button type="button" class="btn-link" data-el="photo-remove" hidden>Remove</button>
+          <div class="photo-shot" data-el="photo-shot" hidden>
+            <img data-el="photo-preview" alt="Recipe photo">
+            <button type="button" data-el="photo-remove" aria-label="Remove photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+          </div>
+          <div class="photo-buttons">
+            <label class="btn-ghost"><span data-el="photo-label">Add a photo</span><input type="file" accept="image/*" data-el="photo-file"></label>
+            <button type="button" class="btn-ghost" data-el="photo-draw">Generate photo</button>
+          </div>
         </div>
         <label class="field"><span>Name</span><input data-el="title" maxlength="120" autocomplete="off" autocapitalize="sentences"></label>
         <div class="field-pair">
@@ -130,9 +139,6 @@
         </div>
         <label class="field"><span>Note <em>(optional)</em></span><input data-el="note" maxlength="500" autocomplete="off" placeholder="Go easy on the chili flakes"></label>
         <label class="field"><span>Link <em>(optional)</em></span><input data-el="source-url" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off"></label>
-        <p class="form-msg" data-el="form-msg" role="status"></p>
-        <button class="btn-primary" type="submit" data-el="submit">Save recipe</button>
-        <button class="btn-danger" type="button" data-el="delete" hidden>Delete recipe</button>
       </form>
     </section>
 

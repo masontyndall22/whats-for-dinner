@@ -61,6 +61,10 @@ TikTok: the official oEmbed address gives the caption and cover photo only. Noth
 Instagram: its terms forbid automated reading and it offers no official caption, so nothing reads Instagram links. Use screenshots.
 The phone shrinks photos to about 100 KB and saves its own copy, because TikTok cover links expire.
 
+## The recipe form (js/pages/add.js)
+
+- Back, Delete and Save sit in a bar at the top (`form-bar`). Once anything has changed, or an import is waiting to be saved, the bar stays on screen while scrolling and Save turns solid blue.
+
 ## Generated photos (js/dish.js)
 
 - "Generate photo" on the recipe form draws a placeholder in the style of the demo pictures, from the recipe's name and ingredients. "Try another" redraws it.
