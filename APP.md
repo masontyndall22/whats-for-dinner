@@ -134,6 +134,12 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - If a dinner is planned for that day, the winner's screen offers to move it to "Any day".
 - The feature stays hidden until the Worker sends `tonight`, so the site can go live before the Worker does.
 
+## Updates (js/update.js)
+
+- When a new version is out, the app reloads itself once the files are saved, so nobody has to close it twice. It looks each time the app is opened or comes back to the front.
+- It waits while someone is typing, swiping, on a recipe or in an open sheet, and for 3 quiet seconds after a tap.
+- It still depends on bumping `VERSION` in sw.js.
+
 ## Notifications
 
 - Someone doesn't want to cook, a reminder, "they're in", a winner, or a winner turned down → the other phone.
