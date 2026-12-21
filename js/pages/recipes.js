@@ -11,12 +11,13 @@ import { go } from '../nav.js';
 
 let query = '';
 let easyOnly = false;
+let sharedOnly = false; // both ways: from another group, or shared with one
 let tag = ''; // the one tag being shown, or '' for all
 
 // The next dinner on the menu. Out of the way while searching.
 function renderNext() {
   const box = clear($('next-up'));
-  const next = query.trim() || easyOnly || tag ? null : nextMeal();
+  const next = query.trim() || easyOnly || sharedOnly || tag ? null : nextMeal();
   box.hidden = !next;
   if (!next) return;
   const { recipe, when } = next;
@@ -25,7 +26,7 @@ function renderNext() {
     h('button', { type: 'button', class: 'btn-white', 'aria-label': `Cook ${recipe.title}`, onclick: () => { view(recipe.id); go('recipe'); } }, 'Cook'));
 }
 
-// Filters: easy cleanup, then every tag in use. Tap again to clear.
+// Filters: shared, easy cleanup, then every tag in use. Tap again to clear.
 function renderFilters(recipes, easy) {
   const tags = usedTags(recipes);
   if (tag && !tags.includes(tag)) tag = '';
@@ -33,6 +34,7 @@ function renderFilters(recipes, easy) {
   const box = $('filters');
   const x = box.scrollLeft;
   clear(box).append(...[
+    sharedOnly || recipes.some(sharedText) ? chip('Shared', sharedOnly, () => { sharedOnly = !sharedOnly; }) : null,
     easyOnly || recipes.some(easy) ? chip('Easy cleanup', easyOnly, () => { easyOnly = !easyOnly; }) : null,
     ...tags.map((t) => chip(t, tag === t, () => { tag = tag === t ? '' : t; })),
   ].filter(Boolean));
@@ -62,12 +64,12 @@ function render() {
   const easy = (r) => summary(r.ratings).cleanup === 1;
   renderFilters(locked ? [] : recipes, easy);
   renderNext();
-  const shown = recipes.filter((r) => !easyOnly || easy(r)).filter((r) => !tag || hasTag(r, tag)).filter((r) => !q || keyOf(`${r.title} ${r.ingredients.join(' ')} ${r.note} ${(r.tags || []).join(' ')}`).includes(q))
+  const shown = recipes.filter((r) => !sharedOnly || sharedText(r)).filter((r) => !easyOnly || easy(r)).filter((r) => !tag || hasTag(r, tag)).filter((r) => !q || keyOf(`${r.title} ${r.ingredients.join(' ')} ${r.note} ${(r.tags || []).join(' ')}`).includes(q))
     .sort((a, b) => b.id - a.id);
   const list = clear($('recipe-list'));
   if (locked) { list.append(lockedNote('li')); return; }
   if (!shown.length && !loading) {
-    list.append(h('li', { class: 'empty' }, recipes.length ? null : fork(), h('p', { text: q ? `No recipe has “${query.trim()}” in it.` : easyOnly && tag ? `No ${tag} recipe is rated easy cleanup yet.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap + at the top and paste a link to your favorite dinner.' })));
+    list.append(h('li', { class: 'empty' }, recipes.length ? null : fork(), h('p', { text: q ? `No recipe has “${query.trim()}” in it.` : sharedOnly && (easyOnly || tag) ? 'No shared recipe fits those filters.' : sharedOnly ? 'No shared recipes yet.' : easyOnly && tag ? `No ${tag} recipe is rated easy cleanup yet.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap + at the top and paste a link to your favorite dinner.' })));
   }
   list.append(...shown.map(card));
 }

@@ -65,7 +65,7 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 ## Tags (js/tags.js)
 
 - Optional, up to 6 per recipe. The form always offers the starters (Blackstone, Crockpot, Air fryer, Instant Pot, Grill, Smoker, One pan), plus any the group has typed. Change the starters in `STARTERS`.
-- Recipes has one row of filters: easy cleanup, then every tag in use. Search finds tags too. They show in a pill on the photo in the grids (the first tag, then "+1"), all in pills on the swipe cards, and in the line under the title on the recipe page.
+- Recipes has one row of filters: Shared (from another group or shared with one), easy cleanup, then every tag in use. Search finds tags too. They show in a pill on the photo in the grids (the first tag, then "+1"), all in pills on the swipe cards, and in the line under the title on the recipe page.
 
 ## Demo
 
