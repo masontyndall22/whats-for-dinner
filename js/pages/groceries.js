@@ -29,11 +29,8 @@ function render() {
   const left = all.filter((i) => !checks.includes(i.key)).length;
   $('grocery-sub').textContent = !all.length ? '' : left ? `${left} of ${all.length} left to get` : 'Everything’s in the cart';
 
-  // No dinners: the add box comes first, right under the title, and the count goes below it once something is added.
-  const [form, head, bar] = ['extra-form', 'grocery-head', 'cart-bar'].map((n) => $(n));
-  if (items.length && head.previousElementSibling === form) form.before(head, bar);
-  else if (!items.length && head.previousElementSibling !== form) form.after(head, bar);
-  head.hidden = bar.hidden = !all.length;
+  // Nothing on the list: no count or progress line, so the add box sits right under the title.
+  $('grocery-head').hidden = $('cart-bar').hidden = !all.length;
   $('grocery-why').hidden = !items.length;
   $('cart-bar').firstElementChild.style.transform = `scaleX(${all.length ? 1 - left / all.length : 0})`;
   // Ticked items move down to In the cart, a moment after the tick lands.

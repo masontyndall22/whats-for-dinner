@@ -60,7 +60,7 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
   - **Tonight card**, at the top, full width: the dinner set for today (tap the photo for the recipe), with "Order out instead"; "Nothing set for tonight"; or how ordering out is going, with "Cook after all". The dinner on the card is left out of the list below.
   - **Swipe** (`#swipe`, no tab): full screen, opened from the button under "dinners to go", or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
   - **Order out tonight** (`#tonight`, no tab): opened from the Tonight card. **Your places** (`#places`, no tab) is the list it uses.
-- **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored. With no dinners picked, the add box comes first and the "left to get" line goes under it. "Show dinners" says which meal each item is for. Ticked items move down to "In the cart".
+- **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored. With nothing on the list, the add box moves up under the title. "Show dinners" (only when some are picked) says which meal each item is for. Ticked items move down to "In the cart".
 
 ## Tags (js/tags.js)
 
