@@ -16,15 +16,20 @@ let easyOnly = false;
 let sharedOnly = false; // both ways: from another group, or shared with one
 let tag = ''; // the one tag being shown, or '' for all
 
-// The next dinner on the menu. Out of the way while searching.
+// What the row says above the next dinner's name.
+const whenText = (when) => ({ Tonight: 'Dinner tonight', Tomorrow: 'Next dinner, tomorrow', 'On the menu': 'Next dinner, any day' }[when] || `Next dinner, ${when}`);
+
+// The next dinner on the menu. Out of the way while searching, and so is the row for recipes shared with you.
 function renderNext() {
   const box = clear($('next-up'));
-  const next = query.trim() || easyOnly || sharedOnly || tag ? null : nextMeal();
+  const looking = Boolean(query.trim() || easyOnly || sharedOnly || tag);
+  $('sent-wrap').hidden = looking; // js/pages/sent.js fills it
+  const next = looking ? null : nextMeal();
   box.hidden = !next;
   if (!next) return;
   const { recipe, when } = next;
   box.append(h('button', { type: 'button', class: 'row-open', onclick: () => openRecipe(recipe.id) }, photo(recipe, 'thumb', true),
-    h('span', { class: 'row-text' }, h('small', { text: when }), h('b', { text: recipe.title })), chevron()));
+    h('span', { class: 'row-text' }, h('small', { text: whenText(when) }), h('b', { text: recipe.title })), chevron()));
 }
 
 // Filters: shared, easy cleanup, then every tag in use. Tap again to clear.
@@ -79,7 +84,8 @@ function render() {
   const list = clear($('recipe-list'));
   if (locked) { list.append(lockedNote('li')); return; }
   if (!shown.length && !loading) {
-    list.append(h('li', { class: 'empty' }, recipes.length ? null : fork(), h('p', { text: q ? `No recipe has “${query.trim()}” in it.` : sharedOnly && (easyOnly || tag) ? 'No shared recipe fits those filters.' : sharedOnly ? 'No shared recipes yet.' : easyOnly && tag ? `No ${tag} recipe is rated easy cleanup yet.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Tap + at the top and paste a link to your favorite dinner.' })));
+    list.append(h('li', { class: 'empty' }, recipes.length ? null : fork(), h('p', { text: q ? `No recipe has “${query.trim()}” in it.` : sharedOnly && (easyOnly || tag) ? 'No shared recipe fits those filters.' : sharedOnly ? 'No shared recipes yet.' : easyOnly && tag ? `No ${tag} recipe is rated easy cleanup yet.` : easyOnly ? 'Nothing is rated easy cleanup yet.' : 'No recipes yet. Save a few favorites. They’re what you’ll pick and swipe from.' }),
+      recipes.length ? null : h('button', { type: 'button', class: 'btn-primary', onclick: () => $('add-open').click() }, 'Add a recipe')));
   }
   list.append(...shown.map(card));
 }

@@ -56,7 +56,7 @@
 
 Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's [fork] Dinner" wordmark), then the bell. + (add a recipe) is on Recipes only, so it isn’t mistaken for "add an item" on Groceries.
 
-- **Recipes:** search with a filters button beside it, the next dinner, then every recipe; + on a photo adds it to this week. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
+- **Recipes:** search with a filters button beside it, the next dinner ("Next dinner, Monday"), then every recipe; + on a photo adds it to this week. The rows above the photos hide while searching or filtering. With no recipes there's an "Add a recipe" button. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
 - **This week:** the dinners picked. "…" on a meal opens a panel with its day, servings and "Take off this week". Dinners still needed are one line, "2 dinners to decide", with − and + (that is the `dinners` setting); once the week is full, "Add another dinner" adds one. Start a new week.
   - **Tonight card**, at the top, full width: the dinner set for today (tap the photo for the recipe), with "Order out instead"; "Nothing set for tonight"; or how ordering out is going, with "Cook after all". The dinner on the card is left out of the list below.
   - **Decide together**: shown under that line while the week is empty and nobody has started. Three short steps (pick, swipe, matches land here) and the one blue button. After that, one sentence by the button or invite says what happens next.
