@@ -3,7 +3,7 @@
 //   POST   /api/plan         add a recipe  {pin, recipeId, addedBy?, endpoint?}
 //   PUT    /api/plan/:id     change it     {pin, day, servings}      (day 0-6, 0 = Sunday, null = any day)
 //   DELETE /api/plan/:id     take it off   {pin}   (a swiped match is voted down too; the next backup moves up)
-//   POST   /api/plan/clear   start a new week: empties meals, swipes, ticks and ticked extras   {pin}
+//   POST   /api/plan/clear   start a new week: empties meals, swipes, ticks, list edits and ticked extras   {pin}
 import { fail, json, readBody, norm, now } from './lib.js';
 import { snapshot } from './kitchen.js';
 import { enter, notifyGroup, prefix, MINE } from './groups.js';
@@ -20,6 +20,7 @@ export async function planRoute(m, path, request, env, ctx) {
       env.DB.prepare(`DELETE FROM plan WHERE ${MINE}`).bind(env.group),
       env.DB.prepare("DELETE FROM grocery_extras WHERE group_id = ? AND (? || 'extra:' || id) IN (SELECT item_key FROM grocery_checks)").bind(env.group, prefix(env)),
       env.DB.prepare('DELETE FROM grocery_checks WHERE group_id = ?').bind(env.group),
+      env.DB.prepare('DELETE FROM grocery_edits WHERE group_id = ?').bind(env.group),
     ]);
     return json({ ok: true, ...(await snapshot(env, body.addedBy)) });
   }

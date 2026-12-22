@@ -5,6 +5,7 @@
 //            from, sharedWith (see js/sends-state.js),
 //            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
+// edits:   { key: amount, or null = left off } changes made by hand to the grocery list (see Groceries below)
 // places and tonight (ordering out) are loaded here too; what changes them is in js/tonight-state.js.
 // sent (recipes other groups have shared) is loaded here; what changes it is in js/sends-state.js.
 import { call, hasApi, fetchSnapshot } from './api.js';
@@ -32,6 +33,7 @@ set({
   group: null, // { id, name, owner }: whose kitchen is open
   locked: false, // no PIN yet, or a wrong one: there is nothing to show
   recipes: [], plan: [], checks: [], extras: [], updated: null, loading: true, error: null,
+  edits: null, // null = the server can't save them yet, so Edit stays hidden
   viewing: Number(read('viewing')) || null, // recipe open on the recipe page
   swipe: { limit: DEFAULT_LIMIT, week: 1, round: { status: 'none' }, deck: [], more: 0, mine: {}, unseen: [], backups: [], together: [], allDone: false }, // see js/match.js, viewFor
   places: [], tonight: null,                // see js/tonight-state.js
@@ -58,6 +60,13 @@ export const previewLikes = () => partnerPlaces;
 
 let pendingVotes = {}; // swipes on their way to the server, so a reply to an earlier one doesn't undo them
 export const pendingPlaces = {}; // the same, for places
+const pendingEdits = {}; // the same, for grocery list edits: { key: { key, amount } or { key, clear } }
+
+const withEdits = (edits, changes) => {
+  const next = { ...edits };
+  for (const c of changes) { if (c.clear) delete next[c.key]; else next[c.key] = c.amount; }
+  return next;
+};
 
 function apply(snap) {
   const data = {
@@ -68,8 +77,10 @@ function apply(snap) {
   data.places = (live() ? snap?.places : preview.places) || [];
   data.tonight = live() ? snap?.tonight || null : viewTonight({ night: preview.night, votes: preview.nightVotes, places: preview.places, me: 'me' });
   data.sent = live() ? snap?.sent || null : preview.sent;
+  data.edits = snap?.edits || (live() ? null : {});
   if (live()) storeJson(CACHE, data);
   if (data.tonight) data.tonight = { ...data.tonight, mine: { ...data.tonight.mine, ...pendingPlaces } };
+  if (data.edits) data.edits = withEdits(data.edits, Object.values(pendingEdits));
   set({ ...data, checks: withPending(data.checks), swipe: { ...data.swipe, mine: { ...data.swipe.mine, ...pendingVotes } }, loading: false, locked: false, error: null });
 }
 
@@ -86,7 +97,8 @@ function checkKitchen() {
     storeJson(CACHE, null); storeJson(PENDING, null); store('viewing', null);
     pending = {}; pendingVotes = {};
     for (const id of Object.keys(pendingPlaces)) delete pendingPlaces[id];
-    set({ group: null, recipes: [], plan: [], checks: [], extras: [], places: [], tonight: null, sent: null, viewing: null, draft: null, loading: true });
+    for (const key of Object.keys(pendingEdits)) delete pendingEdits[key];
+    set({ group: null, recipes: [], plan: [], checks: [], extras: [], edits: null, places: [], tonight: null, sent: null, viewing: null, draft: null, loading: true });
   }
   store('cachePin', pin || null);
 }
@@ -129,7 +141,7 @@ export async function load() {
     if (e.status === 401) {
       refused = get().pin;
       storeJson(CACHE, null);
-      set({ group: null, recipes: [], plan: [], checks: [], extras: [], places: [], tonight: null, sent: null, locked: true });
+      set({ group: null, recipes: [], plan: [], checks: [], extras: [], edits: null, places: [], tonight: null, sent: null, locked: true });
     }
     else if (live() && !get().recipes.length && readJson(CACHE)) apply(readJson(CACHE)); // no signal
     set({ loading: false, error: e.message });
@@ -140,8 +152,8 @@ export async function load() {
 export async function write(method, path, body, change, before) {
   writes += 1;
   if (!live()) {
-    const { recipes, plan, checks, extras } = get();
-    const now = { recipes, plan, checks, extras, ...preview };
+    const { recipes, plan, checks, extras, edits } = get();
+    const now = { recipes, plan, checks, extras, edits: edits || {}, ...preview };
     const next = { ...now, updated: new Date().toISOString(), ...change(now) };
     preview = { votes: next.votes, limit: next.limit, week: next.week, round: next.round, places: next.places, night: next.night, nightVotes: next.nightVotes, sent: next.sent };
     storeJson(PREVIEW, next);
@@ -302,7 +314,7 @@ export function changeMeal(id, patch) {
 }
 export async function startNewWeek() {
   await write('POST', '/api/plan/clear', {}, ({ checks, extras, recipes, plan, votes, limit, week }) => ({
-    ...newWeek({ recipes, plan, votes, limit, week }), votes: [], round: null, plan: [], checks: [], extras: extras.filter((e) => !checks.includes(`extra:${e.id}`)),
+    ...newWeek({ recipes, plan, votes, limit, week }), votes: [], round: null, plan: [], checks: [], edits: {}, extras: extras.filter((e) => !checks.includes(`extra:${e.id}`)),
   }));
   pending = {}; storeJson(PENDING, null);
 }
@@ -423,12 +435,59 @@ function settled(d) {
 
 // ---------- Groceries ----------
 
+// Keys in edits:
+//   "butter|2 sticks"  one line of the list: a new amount, or null = left off. The recipes' amount is part of the
+//                      key, so if the dinners change what's needed, the line goes back to the full amount.
+//   "meal:12:4|butter" null = already have what meal 12, for 4 people, needs. Other dinners' share stays on the list.
+const mealKey = (p) => `meal:${p.id}:${p.servings || 0}|`;
+const listMeals = () => get().plan.map((p) => {
+  const r = recipeById(p.recipeId);
+  return r && { id: p.id, plan: p, title: r.title, ingredients: r.ingredients, factor: factorOf(p, r) };
+}).filter(Boolean);
+
+// Every line, with .base (the key its edits are saved under), .edited, and .off for lines taken off the list.
 export function groceries() {
-  const meals = get().plan.map((p) => {
-    const r = recipeById(p.recipeId);
-    return r && { title: r.title, ingredients: r.ingredients, factor: factorOf(p, r) };
-  }).filter(Boolean);
-  return buildList(meals);
+  const edits = get().edits || {};
+  const meals = listMeals().map((m) => {
+    const start = mealKey(m.plan);
+    return { ...m, skip: new Set(Object.keys(edits).filter((k) => k.startsWith(start)).map((k) => k.slice(start.length))) };
+  });
+  return buildList(meals).map((i) => {
+    const mine = edits[i.key];
+    const base = { ...i, base: i.key, needs: i.amount, off: mine === null, edited: Boolean(mine) };
+    return mine ? { ...base, amount: mine, key: `${i.id}|${mine}` } : base;
+  });
+}
+
+// This week's dinners and what each needs: [{ id, title, items: [{ key, name, amount, have }] }]
+export function groceryMeals() {
+  const edits = get().edits || {};
+  return listMeals().map((m) => ({
+    id: m.id, title: m.title,
+    items: buildList([m]).map((i) => { const key = mealKey(m.plan) + i.id; return { key, name: i.name, amount: i.amount, have: edits[key] === null }; }),
+  })).filter((m) => m.items.length);
+}
+
+// changes: [{ key, amount }] (amount null = leave it off) or [{ key, clear: true }]. Shows at once.
+let lastEdit = Promise.resolve();
+export function editGroceries(changes) {
+  if (!changes.length) return Promise.resolve();
+  if (live()) requirePin();
+  for (const c of changes) pendingEdits[c.key] = c;
+  writes += 1;
+  set({ edits: withEdits(get().edits, changes) });
+  const settle = () => { for (const c of changes) if (pendingEdits[c.key] === c) delete pendingEdits[c.key]; };
+  const send = async () => {
+    try {
+      await write('POST', '/api/groceries/edit', { edits: changes }, ({ edits }) => { settle(); return { edits: withEdits(edits, changes) }; }, settle);
+    } catch (e) {
+      settle();
+      await load(); // put back what the server has
+      throw e;
+    }
+  };
+  lastEdit = lastEdit.catch(() => {}).then(send); // one at a time, in order
+  return lastEdit;
 }
 
 // Ticks show at once and are kept if there's no signal in the store; load() sends them later.

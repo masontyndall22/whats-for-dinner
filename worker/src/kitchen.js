@@ -1,6 +1,6 @@
 // APP FILE: the one snapshot every screen is drawn from.
 //
-//   POST /api/kitchen   {pin, addedBy, endpoint?}  ->  {group, recipes, plan, checks, extras, swipe, places, tonight, sent, updated}
+//   POST /api/kitchen   {pin, addedBy, endpoint?}  ->  {group, recipes, plan, checks, extras, edits, swipe, places, tonight, sent, updated}
 //   A POST so the PIN never sits in an address. Reading needs the PIN too: it says whose kitchen to open.
 //   swipe holds only what that person may see (js/match.js, viewFor).
 //
@@ -46,7 +46,7 @@ const sentToApi = (r) => ({
 
 export async function snapshot(env, me) {
   const { votes, limit, week: weekNo, round } = await swipeData(env);
-  const [recipes, plan, checks, extras, ratings, sent, shared] = (await env.DB.batch([
+  const [recipes, plan, checks, extras, ratings, sent, shared, edits] = (await env.DB.batch([
     env.DB.prepare('SELECT r.*, g.name AS source_name FROM recipes r LEFT JOIN groups g ON g.id = r.source_group WHERE r.group_id = ? ORDER BY r.id').bind(env.group),
     env.DB.prepare(`SELECT * FROM plan WHERE ${MINE} ORDER BY id`).bind(env.group),
     env.DB.prepare('SELECT item_key FROM grocery_checks WHERE group_id = ?').bind(env.group),
@@ -58,6 +58,7 @@ export async function snapshot(env, me) {
        WHERE s.to_group = ? AND s.status = 'waiting' ORDER BY s.created_at, s.id`,
     ).bind(env.group),
     sharedQuery(env),
+    env.DB.prepare('SELECT item_key, amount FROM grocery_edits WHERE group_id = ?').bind(env.group),
   ])).map((r) => r.results);
   const out = await tonightData(env);
   const week = plan.map((p) => ({ id: p.id, recipeId: p.recipe_id, day: p.day, servings: p.servings, via: p.via, addedBy: p.added_by }));
@@ -71,6 +72,7 @@ export async function snapshot(env, me) {
     places: out.places,
     tonight: viewTonight({ ...out, me: keyOf(me).slice(0, 24) }),
     checks: checks.map((c) => c.item_key.slice(prefix(env).length)),
+    edits: Object.fromEntries(edits.map((e) => [e.item_key.slice(prefix(env).length), e.amount])),
     sent: sent.map(sentToApi),
     extras: extras.map((e) => ({ id: e.id, title: e.title, addedBy: e.added_by })),
   };

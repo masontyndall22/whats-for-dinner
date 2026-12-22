@@ -225,7 +225,7 @@
         <button type="submit" data-el="extra-add" aria-label="Add to the list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <input data-el="extra" maxlength="80" placeholder="Add something else" aria-label="Add something else" autocomplete="off" enterkeyhint="done">
       </form>
-      <div class="grocery-head" data-el="grocery-head"><p class="sub" data-el="grocery-sub"></p><button type="button" class="btn-link" data-el="grocery-why" aria-pressed="false">Show dinners</button></div>
+      <div class="grocery-head" data-el="grocery-head"><p class="sub" data-el="grocery-sub"></p><button type="button" class="btn-link" data-el="grocery-why" aria-pressed="false">Show dinners</button><button type="button" class="btn-link" data-el="grocery-edit" aria-pressed="false" hidden>Edit</button></div>
       <div class="cart-bar" data-el="cart-bar" aria-hidden="true"><i></i></div>
       <div data-el="grocery-list" class="aisles"></div>
     </section>
@@ -295,6 +295,38 @@
         <button type="button" class="btn-link" data-el="meal-close">Done</button>
       </div>
       <div data-el="meal-settings" class="meal-settings"></div>
+    </section>
+  </div>
+
+  <!-- Groceries, Edit: one line's amount, and what one dinner needs (js/pages/grocery-edit.js) -->
+  <div class="sheet is-under" data-el="amount-sheet" hidden>
+    <div class="sheet-backdrop" data-el="amount-close-bg"></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="amount-heading">
+      <div class="sheet-head">
+        <h2 id="amount-heading" class="first-up" data-el="amount-title" tabindex="-1"></h2>
+        <button type="button" class="sheet-x" data-el="amount-close" aria-label="Close">✕</button>
+      </div>
+      <form class="form" data-el="amount-form" novalidate>
+        <p class="fine" data-el="amount-note"></p>
+        <label class="field"><span>Amount to get</span><input data-el="amount" maxlength="40" autocomplete="off" autocapitalize="off" enterkeyhint="done"></label>
+        <button type="submit" class="btn-primary" data-el="amount-save">Save</button>
+        <button type="button" class="btn-ghost" data-el="amount-reset">Use the recipe amount</button>
+        <button type="button" class="btn-delete" data-el="amount-off">Take off the list</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="sheet is-under" data-el="have-sheet" hidden>
+    <div class="sheet-backdrop" data-el="have-close-bg"></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="have-heading">
+      <div class="sheet-head">
+        <h2 id="have-heading" data-el="have-title" tabindex="-1"></h2>
+        <button type="button" class="sheet-x" data-el="have-close" aria-label="Close">✕</button>
+      </div>
+      <p class="fine">Tick what you already have. Anything your other dinners need stays on the list.</p>
+      <button type="button" class="btn-ghost" data-el="have-all"></button>
+      <ul class="have-list" data-el="have-list"></ul>
+      <button type="button" class="btn-primary" data-el="have-save">Save</button>
     </section>
   </div>
 

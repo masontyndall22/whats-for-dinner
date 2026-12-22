@@ -577,7 +577,16 @@ body.is-demo .round-right { top: calc(var(--sat) + 60px); }
 .grocery-head .btn-link { font-size: 15px; }
 .cart-bar { height: 3px; margin: 2px 0 0; border-radius: 2px; background: var(--bg-2); overflow: hidden; }
 .cart-bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transition: transform .4s var(--ease); }
-body:not(.show-why) .grocery-name small { display: none; }
+body:not(.show-why) .grocery:not(.is-edit) .grocery-name small { display: none; }
+.grocery-head .btn-link + .btn-link { margin-left: 18px; }
+.grocery-head .sub { flex: 1; }
+/* Groceries, Edit */
+.grocery-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 5px 0; border: 0; background: none; text-align: left; }
+.grocery-open .grocery-amount { color: var(--accent); }
+.grocery-open .row-go { flex: none; }
+.is-off .grocery-name { padding: 5px 0; color: var(--muted); }
+.first-up::first-letter { text-transform: uppercase; }
+.have-list { max-height: 40dvh; overflow-y: auto; }
 
 /* Small things on Swipe, Order out and Settings */
 .card-facts:not([hidden]) ~ .card-info { padding: 0 18px; background: #464c54; color: var(--text); }
