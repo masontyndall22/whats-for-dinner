@@ -221,12 +221,12 @@
 
     <!-- GROCERIES -->
     <section class="page" data-page="groceries" hidden>
-      <div class="grocery-head"><p class="sub" data-el="grocery-sub"></p><button type="button" class="btn-link" data-el="grocery-why" aria-pressed="false">Show dinners</button></div>
-      <div class="cart-bar" data-el="cart-bar" aria-hidden="true"><i></i></div>
       <form class="add-row" data-el="extra-form">
         <button type="submit" data-el="extra-add" aria-label="Add to the list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <input data-el="extra" maxlength="80" placeholder="Add something else" aria-label="Add something else" autocomplete="off" enterkeyhint="done">
       </form>
+      <div class="grocery-head" data-el="grocery-head"><p class="sub" data-el="grocery-sub"></p><button type="button" class="btn-link" data-el="grocery-why" aria-pressed="false">Show dinners</button></div>
+      <div class="cart-bar" data-el="cart-bar" aria-hidden="true"><i></i></div>
       <div data-el="grocery-list" class="aisles"></div>
     </section>
   </main>

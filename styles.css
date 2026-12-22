@@ -572,10 +572,10 @@ body.is-demo .round-right { top: calc(var(--sat) + 60px); }
 .meal-settings .btn-delete { min-height: 48px; padding-top: 14px; border-top: 1px solid var(--line); text-align: left; }
 
 /* Groceries */
-.grocery-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.grocery-head { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .grocery-head .sub { margin: 0; }
 .grocery-head .btn-link { font-size: 15px; }
-.cart-bar { height: 3px; margin: 2px 0 14px; border-radius: 2px; background: var(--bg-2); overflow: hidden; }
+.cart-bar { height: 3px; margin: 2px 0 0; border-radius: 2px; background: var(--bg-2); overflow: hidden; }
 .cart-bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transition: transform .4s var(--ease); }
 body:not(.show-why) .grocery-name small { display: none; }
 
