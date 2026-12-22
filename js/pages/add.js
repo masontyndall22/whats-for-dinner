@@ -109,6 +109,7 @@ function fill(draft) {
   take = 0;
   showPhoto(d.id && d.image ? d.photoSrc || d.image : d.image);
   msg('form-msg', '');
+  msg('import-msg', ''); // an import puts its own message back after this
   before = d.id ? nowIn() : EMPTY;
   showChanged();
 }
@@ -122,7 +123,7 @@ async function onImport(text) {
     setDraft(draft);
     $('import-text').value = ''; showGo();
     msg('import-msg', notice || 'Got it. Check it over, then save.', notice ? '' : 'ok');
-    $('recipe-form').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } catch (err) {
     msg('import-msg', err.message, 'error');
     if (err.needsPin || err.status === 401) showPinField();
@@ -136,7 +137,7 @@ async function onPhotos(files) {
     const { draft, notice } = await importPhotos(files);
     setDraft(draft);
     msg('import-msg', notice || 'Got it. Check it over, then save.', notice ? '' : 'ok');
-    $('recipe-form').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } catch (err) {
     msg('import-msg', err.message, 'error');
     if (err.needsPin || err.status === 401) showPinField();
@@ -183,7 +184,7 @@ export function initAdd(photoUrl) {
   $('import-form').addEventListener('submit', (e) => { e.preventDefault(); onImport($('import-text').value); });
   $('import-paste').addEventListener('click', onPaste);
   $('import-text').addEventListener('input', showGo);
-  $('type-in').addEventListener('click', () => { atStart(false); $('title').focus(); });
+  $('type-in').addEventListener('click', () => { msg('import-msg', ''); atStart(false); $('title').focus(); });
   $('import-photos').addEventListener('change', (e) => {
     const files = [...e.target.files];
     e.target.value = '';

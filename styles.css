@@ -566,6 +566,7 @@ body.is-demo .round-right { top: calc(var(--sat) + 60px); }
 /* Add a recipe: three ways in, then the form once there's something for it */
 .add-start :is(.recipe-form, [data-el="submit"]), body:not(.add-start) [data-el="import-card"], .add-start:not(.add-box) [data-el="import-card"] .field { display: none; }
 [data-el="import-card"] { margin: 0; padding: 0; background: none; }
+.add-start [data-el="import-msg"] { margin-top: 14px; }
 [data-el="import-card"] .form, .ways { display: grid; gap: 10px; }
 [data-el="import-card"] textarea { background: var(--bg-2); border-color: transparent; }
 .ways .add-way { background: var(--soft); }

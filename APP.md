@@ -82,7 +82,7 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 
 1. The page's own recipe data (schema.org JSON-LD). 2. AI (`worker/src/ai.js`), if `ANTHROPIC_API_KEY` is set.
 3. `splitText()` on the phone for captions and pasted text.
-TikTok: since about October 2026 its official oEmbed address gives only a video player, with no caption, creator or cover photo, so a TikTok link imports empty. The app no longer offers it (2026-12-22); use screenshots and add the link by hand. The old code is still in `import.js`.
+TikTok: since about October 2026 its official oEmbed address gives only a video player, with no caption, creator or cover photo, so the app turns TikTok and Instagram links away and says to use screenshots (`screenshotOnly()` in js/state.js, 2026-12-22). Add the link by hand. The old code is still in `import.js`.
 Instagram: its terms forbid automated reading and it offers no official caption, so nothing reads Instagram links. Use screenshots.
 The phone shrinks photos to about 100 KB and saves its own copy, because TikTok cover links expire.
 
