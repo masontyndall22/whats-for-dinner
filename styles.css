@@ -179,13 +179,19 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em
 .line-list textarea { flex: 1; min-width: 0; overflow: hidden; resize: none; }
 .line-list .meal-x { margin: 2px -12px 0 0; }
 .line-number { flex: none; width: 26px; padding-top: 11px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
-/* A step's "…" and the buttons under it */
+/* A step's handle (drag to move, tap for the menu) and the menu under it */
 .line-list li:has(> .line-tools) { flex-wrap: wrap; scroll-margin: calc(var(--sat) + 90px) 0 calc(var(--tabbar-h) + 40px); }
-.line-list .meal-more { margin: 2px -12px 0 0; }
-.line-tools { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 8px 26px; }
-.line-tool { flex: 1 0 40%; min-height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: var(--soft); font-size: 15px; font-weight: 500; white-space: nowrap; }
-.line-tool.is-remove { color: var(--bad); }
-.line-tool:disabled { cursor: default; }
+.line-list .line-grip { margin: 2px -12px 0 0; touch-action: none; cursor: grab; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.line-tools { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0 6px 26px; transition: opacity .18s ease-out, translate .18s var(--ease); }
+@starting-style { .line-tools { opacity: 0; translate: 0 -6px; } }
+.line-tools .btn-link { font-size: 15px; white-space: nowrap; }
+.line-tools .is-remove { color: var(--bad); }
+.line-tools button:disabled { opacity: .3; cursor: default; }
+.line-list .is-held { position: relative; z-index: 2; background: var(--bg); border-radius: 12px; }
+.line-list .is-held textarea { background: var(--soft); box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.45); }
+.line-list .is-held .line-grip { color: var(--text); cursor: grabbing; }
+.line-list textarea { transition: background-color .16s ease, box-shadow .16s ease; }
+.line-hint { margin: -4px 0 2px; }
 .line-more { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 500; }
 .line-more svg { width: 18px; height: 18px; stroke-width: 2; }
 

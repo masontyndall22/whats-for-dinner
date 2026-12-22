@@ -178,7 +178,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-19: ingredients and steps are typed one box at a time (Next on the keyboard opens another), with a "Type as text" switch to the old one-per-line view. Each phone remembers its choice. See `js/lines.js`.
 
-- 2026-12-21: each step has a "…" with Move up, Move down, Add after and Remove. Ingredients keep the plain ✕, since their order doesn't matter.
+- 2026-12-21: each step has a handle (six dots). Drag it to reorder; tap it for move up, move down, "Add step below" and Remove, so nothing depends on dragging. Ingredients keep the plain ✕, since their order doesn't matter.
 
 - 2026-12-20: no pinch or double-tap zoom when opened from the Home Screen. A normal browser tab can still zoom.
 
