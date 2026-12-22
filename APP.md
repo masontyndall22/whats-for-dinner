@@ -4,7 +4,7 @@
 - **Live site:** https://masontyndall22.github.io/whats-for-dinner/
 - **Worker:** https://whats-for-dinner-api.caffiend.workers.dev
 - **Database:** whats-for-dinner-db (Cloudflare D1)
-- **What it's for:** save recipes from websites and TikTok without the life story, plan the week's dinners, and get one combined grocery list.
+- **What it's for:** save recipes from websites and screenshots without the life story, plan the week's dinners, and get one combined grocery list.
 - **Who uses it:** couples, on their phones. Each couple is a group with its own PIN and its own kitchen.
 
 ## Data
@@ -82,7 +82,7 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 
 1. The page's own recipe data (schema.org JSON-LD). 2. AI (`worker/src/ai.js`), if `ANTHROPIC_API_KEY` is set.
 3. `splitText()` on the phone for captions and pasted text.
-TikTok: the official oEmbed address gives the caption and cover photo only. Nothing reads the video's audio or on-screen text.
+TikTok: since about October 2026 its official oEmbed address gives only a video player, with no caption, creator or cover photo, so a TikTok link imports empty. The app no longer offers it (2026-12-22); use screenshots and add the link by hand. The old code is still in `import.js`.
 Instagram: its terms forbid automated reading and it offers no official caption, so nothing reads Instagram links. Use screenshots.
 The phone shrinks photos to about 100 KB and saves its own copy, because TikTok cover links expire.
 

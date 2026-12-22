@@ -99,14 +99,14 @@
       <div class="card" data-el="import-card">
         <form class="form" data-el="import-form" novalidate>
           <label class="field">
-            <span>Link to a recipe or TikTok, or the recipe’s text</span>
+            <span>Link to a recipe, or the recipe’s text</span>
             <textarea data-el="import-text" rows="2" autocapitalize="off" autocomplete="off" placeholder="https://"></textarea>
           </label>
           <div class="button-row">
-            <button type="button" class="btn-primary add-way" data-el="import-paste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7L12 17.7"/></svg><span><b>Paste a link</b><small>From a website or TikTok</small></span></button>
+            <button type="button" class="btn-primary add-way" data-el="import-paste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7L12 17.7"/></svg><span><b>Paste a link</b><small>From a recipe website</small></span></button>
             <button type="submit" class="btn-primary" data-el="import-go" hidden>Import</button>
           </div>
-          <div class="ways"><label class="btn-ghost scan-btn add-way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg><span><b>Scan a photo</b><small>A cookbook page, card or screenshot</small></span><input type="file" accept="image/*" multiple data-el="import-photos"></label>
+          <div class="ways"><label class="btn-ghost scan-btn add-way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg><span><b>Scan a photo</b><small>A cookbook page, or a TikTok or Instagram screenshot</small></span><input type="file" accept="image/*" multiple data-el="import-photos"></label>
           <button type="button" class="btn-ghost add-way" data-el="type-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16.5 4.5l3 3L9 18zM14 7l3 3"/></svg><span><b>Type it in</b><small>Start from a blank recipe</small></span></button></div>
           <p class="form-msg" data-el="import-msg" role="status"></p>
         </form>
@@ -149,7 +149,8 @@
           </div>
         </div>
         <label class="field"><span>Note <em>(optional)</em></span><input data-el="note" maxlength="500" autocomplete="off" placeholder="Go easy on the chili flakes"></label>
-        <label class="field"><span>Link <em>(optional)</em></span><input data-el="source-url" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off"></label>
+        <label class="field"><span>Link <em>(optional)</em></span><input data-el="source-url" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off" aria-describedby="link-hint"></label>
+        <p class="fine line-hint" id="link-hint" data-el="link-hint">From a TikTok or Instagram screenshot? Paste the post’s link here so you can find it again.</p>
       </form>
     </section>
 

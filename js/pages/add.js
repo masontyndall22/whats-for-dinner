@@ -94,6 +94,7 @@ function fill(draft) {
   $('delete').hidden = !d.id;
   $('title').value = d.title || '';
   $('source-url').value = d.sourceUrl || '';
+  $('link-hint').hidden = Boolean(d.sourceUrl);
   $('servings').value = d.servings || '';
   $('minutes').value = d.minutes || '';
   $('ingredients').value = (d.ingredients || []).join('\n');
