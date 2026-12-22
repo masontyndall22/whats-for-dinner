@@ -1,10 +1,11 @@
-// Service worker: cache-first app shell, network-first data.json, and web push display.
+// Service worker: cache-first app shell, network-first data.json, recipe photos, and web push display.
 //
 // RULES (see CLAUDE.md):
 //  1. Bump VERSION on EVERY front-end change (any file in SHELL), or installed phones keep the old copy.
 //  2. Every file the app loads must be listed in SHELL, or the app breaks offline.
 //  3. A missing SHELL file makes install fail completely, so keep this list exact.
-const VERSION = 'whats-for-dinner-v28';
+const VERSION = 'whats-for-dinner-v29';
+const PHOTOS = 'whats-for-dinner-photos'; // recipe photos; kept when VERSION changes
 const APP_NAME = 'What’s For Dinner'; // default notification title
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.json', 'brand/logo.svg',
@@ -24,13 +25,58 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== PHOTOS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
+// Recipe photos. The page redraws its photos often (a tap on +, a tab change, a refresh), which can cut a download
+// short and leave a photo blank or half drawn. So each one is downloaded here instead: in full, once, and then kept.
+// The address changes whenever the photo does (?v=), so a kept photo is never out of date.
+const isPhoto = (url) => /\/api\/recipes\/\d+\/image$/.test(url.pathname) && url.searchParams.has('v');
+const arriving = new Map(); // downloads under way, shared by everything that asks for the same photo
+
+async function download(href, tries = 3) {
+  try {
+    // 'reload' skips the browser's own copy, which could be a half-finished one.
+    const res = await fetch(href, { cache: 'reload', signal: AbortSignal.timeout(20_000) });
+    if (res.status >= 500) throw new Error('Server error');
+    return { ok: res.ok, status: res.status, type: res.headers.get('Content-Type') || 'image/jpeg', body: await res.blob() }; // blob() fails if any of it is missing
+  } catch (err) {
+    if (tries <= 1 || !navigator.onLine) throw err;
+    await new Promise((done) => { setTimeout(done, 500); });
+    return download(href, tries - 1);
+  }
+}
+
+async function getPhoto(url) {
+  const kept = await caches.open(PHOTOS).catch(() => null);
+  const hit = await kept?.match(url.href).catch(() => null);
+  if (hit) return hit.blob().then((body) => ({ status: 200, type: hit.headers.get('Content-Type'), body }));
+  const got = await download(url.href);
+  if (got.ok && kept) {
+    // A full phone just means it isn't kept. The recipe's older photo goes.
+    try {
+      await kept.delete(url.origin + url.pathname, { ignoreSearch: true });
+      await kept.put(url.href, new Response(got.body, { headers: { 'Content-Type': got.type } }));
+    } catch { /* still shown this time */ }
+  }
+  return got;
+}
+
+function photo(url) {
+  if (!arriving.has(url.href)) arriving.set(url.href, getPhoto(url).finally(() => arriving.delete(url.href)));
+  return arriving.get(url.href);
+}
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  if (e.request.method === 'GET' && isPhoto(url)) {
+    const job = photo(url);
+    e.waitUntil(job.catch(() => {})); // finish even if the page has moved on
+    e.respondWith(job.then(({ status, type, body }) => new Response(body, { status, headers: { 'Content-Type': type } })));
+    return;
+  }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // API, fonts: straight to network
 
   if (url.pathname.endsWith('/data.json')) {
