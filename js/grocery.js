@@ -216,8 +216,8 @@ function weight(g, metric) {
   return g >= 453 ? `${fmtQty(g / 453.592)} lb` : `${fmtQty(g / 28.3495)} oz`;
 }
 
-// meals: [{ title, ingredients: [line], factor }]
-// -> [{ key, name, amount, aisle, from: [titles] }], sorted by aisle then name.
+// meals: [{ title, ingredients: [line], factor, skip: Set of names already at home (optional) }]
+// -> [{ key, id, name, amount, aisle, from: [titles] }], sorted by aisle then name.
 // Amounts that convert are added together. Ones that can't ("2 cloves" + "1 tbsp") sit side by side.
 export function buildList(meals) {
   const items = new Map();
@@ -227,7 +227,7 @@ export function buildList(meals) {
       const lines = /^\W*(?:kosher |sea )?salt (?:and|&) (?:freshly )?(?:ground )?(?:black )?pepper\b/i.test(raw) ? ['salt', 'black pepper'] : [raw];
       for (const line of lines) {
         const p = parseLine(line);
-        if (!p || /^(?:\w+ )?water$|^ice$/.test(p.name)) continue;
+        if (!p || /^(?:\w+ )?water$|^ice$/.test(p.name) || meal.skip?.has(p.name)) continue;
         const it = items.get(p.name) || { name: p.name, shown: p.shown, vol: 0, wt: 0, volMetric: true, wtMetric: true, packs: new Map(), count: 0, from: new Set(), unitName: '' };
         items.set(p.name, it);
         if (p.shown.length > it.shown.length) it.shown = p.shown;
@@ -260,7 +260,7 @@ export function buildList(meals) {
     } else if (it.vol) parts.push(volume(it.vol, it.volMetric));
     const amount = parts.join(' + ');
     // The amount is part of the key: if a new meal needs more butter, ticked butter comes back unticked.
-    return { key: `${it.name}|${amount}`, name: it.shown, amount, aisle: aisleOf(it.name, it.unitName), from: [...it.from] };
+    return { key: `${it.name}|${amount}`, id: it.name, name: it.shown, amount, aisle: aisleOf(it.name, it.unitName), from: [...it.from] };
   }).sort((a, b) => AISLE_ORDER.indexOf(a.aisle) - AISLE_ORDER.indexOf(b.aisle) || a.name.localeCompare(b.name));
 }
 

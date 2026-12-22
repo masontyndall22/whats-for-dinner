@@ -22,6 +22,7 @@
 | sends | recipeId, fromGroup, toGroup, fromName, status waiting/done | one row per recipe per group it was shared with; sharing again reuses it |
 | settings | dinners, week | dinners a week needs (default 4), week number |
 | grocery_checks | item key | key includes the amount, so needing more un-ticks an item |
+| grocery_edits | item key, amount | amounts changed by hand; null = left off. Cleared by Start a new week |
 | grocery_extras | title, addedBy | things no recipe asks for |
 
 `POST /api/kitchen` returns all of it for one group, and every write returns the same shape.
@@ -30,7 +31,7 @@
 
 - Unlike the template, **reading needs the PIN too**, because the PIN says whose kitchen to open.
 - Every route starts with `env = await enter(request, body, env)`, never `checkPin()`. Then `env.group` is the group's id.
-- **Every query must be limited to the group:** `group_id = ?` on recipes, grocery_checks, grocery_extras, places, tonight and push_subs; the `MINE` condition on plan, votes, ratings and recipe_images.
+- **Every query must be limited to the group:** `group_id = ?` on recipes, grocery_checks, grocery_edits, grocery_extras, places, tonight and push_subs; the `MINE` condition on plan, votes, ratings and recipe_images.
 - `title_key`, `item_key` and `settings.name` carry `prefix(env)` so two groups can use the same value.
 - Use `notifyGroup()`, not `notifyAll()`.
 - Photos are served without a PIN, but only at their exact `?v=` address.
@@ -61,6 +62,9 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
   - **Swipe** (`#swipe`, no tab): full screen, opened from the button under "dinners to go", or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
   - **Order out tonight** (`#tonight`, no tab): opened from the Tonight card. **Your places** (`#places`, no tab) is the list it uses.
 - **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored. The add box is always first; the "left to get" line and progress bar sit under it, on top of the list. "Show dinners" (only when some are picked) says which meal each item is for. Ticked items move down to "In the cart".
+  - **Edit** (optional, js/pages/grocery-edit.js) turns rows into: tap to change the amount, ✕ to take it off ("Put back" at the bottom). Dinners are listed first: tap one and tick what you already have, or "I have everything". Only that dinner's share comes off; what other dinners need stays.
+  - If the dinners change how much of something is needed, its hand-made change is dropped and the full amount comes back, the same way ticks work. Changing a dinner's servings does the same to its "already have" ticks. This is so the list never leaves you short.
+  - Edit stays hidden until the Worker sends `edits`, so the site can go live before the Worker does.
 
 ## Tags (js/tags.js)
 
@@ -192,3 +196,4 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - 0005_needs_check.sql: run it before deploying app v17.
 - 0006_tonight.sql: run it before deploying app v20.
 - 0007_sends.sql: run it before deploying app v22.
+- 0008_grocery_edits.sql: run it before deploying app v26.

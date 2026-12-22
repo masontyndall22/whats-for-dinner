@@ -106,10 +106,16 @@ CREATE TABLE IF NOT EXISTS settings (
   value       TEXT NOT NULL
 );
 
--- The grocery list itself is worked out on the phone from plan + recipes. Only ticks and extras are stored.
+-- The grocery list itself is worked out on the phone from plan + recipes. Only ticks, edits and extras are stored.
 CREATE TABLE IF NOT EXISTS grocery_checks (
   item_key    TEXT PRIMARY KEY,                 -- "milk|1½ cups", or "extra:12"; "2|" in front for group 2
   group_id    INTEGER NOT NULL DEFAULT 1,
+  updated_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS grocery_edits (
+  item_key    TEXT PRIMARY KEY,                 -- "butter|2 sticks", or "meal:12:4|butter"; "2|" in front for group 2
+  group_id    INTEGER NOT NULL DEFAULT 1,
+  amount      TEXT,                             -- what to get instead; NULL = left off the list
   updated_at  TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS grocery_extras (
