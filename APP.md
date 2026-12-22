@@ -35,6 +35,7 @@
 - `title_key`, `item_key` and `settings.name` carry `prefix(env)` so two groups can use the same value.
 - Use `notifyGroup()`, not `notifyAll()`.
 - Photos are served without a PIN, but only at their exact `?v=` address.
+- `sw.js` downloads each photo in full before showing it, retries a dropped one, and keeps it on the phone (cache `whats-for-dinner-photos`, not cleared by a new `VERSION`).
 - 30 wrong PINs an hour from one address locks that address out until the next hour. 40 imports a day per group.
 - One group sees another's recipe in one case only: a waiting row in `sends` addressed to it (next section).
 
