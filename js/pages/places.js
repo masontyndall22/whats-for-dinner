@@ -2,13 +2,13 @@
 import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { placeById, savePlace, deletePlace } from '../tonight-state.js';
-import { AWAY, WAYS, tidyLink } from '../tonight.js';
+import { AWAY, tidyLink } from '../tonight.js';
 import { run, lockedNote } from '../ui.js';
 import { norm } from '../format.js';
 
 export const priceText = (n) => (n ? '$'.repeat(n) : '');
 // "Thai, $$, 10 min away"
-export const placeFacts = (p, withWays = true) => [p.cuisine, priceText(p.price), p.away && `${p.away} min away`, ...(withWays ? p.ways : [])].filter(Boolean).join(', ');
+export const placeFacts = (p) => [p.cuisine, priceText(p.price), p.away && `${p.away} min away`].filter(Boolean).join(', ');
 
 function render() {
   const { places, locked, loading, route } = get();
@@ -30,14 +30,13 @@ function render() {
 let editing = null; // the place's id, or null for a new one
 let price = null;
 let away = null; // minutes
-let ways = [];
+let ways = []; // takeout, delivery, dine in: no longer shown, kept as it was saved
 
 function renderChoices() {
   const chip = (text, on, label, onclick) => h('button', { type: 'button', class: 'tag', 'aria-pressed': String(on), 'aria-label': label, onclick }, text);
   const redraw = (box, i, change) => { change(); renderChoices(); $(box).children[i].focus({ preventScroll: true }); };
   clear($('place-price')).append(...[1, 2, 3].map((n, i) => chip(priceText(n), price === n, ['Cheap', 'Mid-priced', 'Pricey'][i], () => redraw('place-price', i, () => { price = price === n ? null : n; }))));
   clear($('place-away')).append(...AWAY.map((n, i) => chip(`${n} min`, away === n, `${n} minutes away`, () => redraw('place-away', i, () => { away = away === n ? null : n; }))));
-  clear($('place-ways')).append(...WAYS.map((w, i) => chip(w, ways.includes(w), w, () => redraw('place-ways', i, () => { ways = ways.includes(w) ? ways.filter((x) => x !== w) : [...ways, w]; }))));
 }
 
 function openSheet(id) {
@@ -74,7 +73,7 @@ async function save(e) {
   if (!name) { $('place-name').focus(); return; }
   const url = tidyLink($('place-url').value);
   if (url === null) { msg.textContent = 'That link doesn’t look right. Copy it from the page where you order.'; $('place-url').focus(); return; }
-  if (!(await run($('place-save'), () => savePlace({ name, cuisine: norm($('place-cuisine').value), price, away, ways: WAYS.filter((w) => ways.includes(w)), url }, editing)))) return;
+  if (!(await run($('place-save'), () => savePlace({ name, cuisine: norm($('place-cuisine').value), price, away, ways, url }, editing)))) return;
   toast(editing ? 'Saved' : `${name} is on your list`);
   closeSheet();
 }

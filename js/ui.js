@@ -10,8 +10,9 @@ export function photo(recipe, cls = 'photo', eager = false) {
   const letter = h('div', { class: `${cls} is-letter`, 'aria-hidden': 'true' },
     h('span', { text: (recipe.title.match(/[\p{L}\d]/u)?.[0] || '?').toUpperCase() }));
   const src = photoUrl(recipe);
+  letter.dataset.dish = recipe.id;
   if (!src) return letter;
-  return h('img', { class: cls, src, alt: '', loading: eager ? 'eager' : 'lazy', onerror: (e) => e.target.replaceWith(letter) });
+  return h('img', { class: cls, src, alt: '', 'data-dish': recipe.id, loading: eager ? 'eager' : 'lazy', onerror: (e) => e.target.replaceWith(letter) });
 }
 
 export function showError(err) {
@@ -29,16 +30,8 @@ export async function run(btn, action, done) {
 export const offMessage = (movedUp) => (movedUp ? `${movedUp} moves up from your backups` : 'Off this week’s menu');
 
 export const minutesText = (m) => (!m ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`);
-// A recipe's photo for the grids, with its tag in the corner: "Blackstone", or "Blackstone +1" when there are more.
-// A recipe nobody has looked over yet says so instead.
-// first: the tag to name when the list is filtered by one.
-export function taggedPhoto(r, first) {
-  if (r.needsCheck) return h('span', { class: 'photo-box' }, photo(r), h('span', { class: 'photo-tag' }, h('span', { text: 'Needs a check' })));
-  const tags = r.tags || [];
-  const name = tags.find((t) => t === first) || tags[0];
-  return h('span', { class: 'photo-box' }, photo(r), name ? h('span', { class: 'photo-tag' },
-    h('span', { text: name }), tags.length > 1 ? h('span', { class: 'photo-tag-more', 'aria-label': `and ${tags.length - 1} more`, text: `+${tags.length - 1}` }) : null) : null);
-}
+// A recipe's photo for the grids. A recipe nobody has looked over yet says so in the corner.
+export const checkedPhoto = (r) => h('span', { class: 'photo-box' }, photo(r), r.needsCheck ? h('span', { class: 'photo-tag', text: 'Needs a check' }) : null);
 
 const CLEANUP = ['', 'Easy', 'Medium', 'Hard'];
 // "45 min, 4.5 stars, easy cleanup, Crockpot"
@@ -60,6 +53,8 @@ export function rateBox(r) {
       type: 'button', class: mine.cleanup === n ? 'is-on' : '', 'aria-pressed': String(mine.cleanup === n), onclick: () => save({ cleanup: mine.cleanup === n ? null : n }),
     }, CLEANUP[n]))));
 }
+
+export const chevron = () => { const s = h('span', { class: 'row-go', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'; return s; };
 
 // The fork from the logo, for empty screens. Decoration only.
 export function fork() {

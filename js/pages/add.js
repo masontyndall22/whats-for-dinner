@@ -81,8 +81,14 @@ function addTag() {
   if (tags.includes(t)) renderTags(); else toggleTag(t);
 }
 
+// Nothing chosen yet: just the ways to add one. The blank form waits until it's wanted.
+const atStart = (on) => { document.body.classList.toggle('add-start', on); if (!on) showLines(); };
+const showGo = () => { const full = Boolean($('import-text').value.trim()); $('import-go').hidden = !full; $('import-paste').hidden = full; };
+
 function fill(draft) {
   const d = draft || {};
+  atStart(!draft);
+  document.body.classList.remove('add-box');
   $('form-title').textContent = d.id ? 'Edit recipe' : 'Add a recipe';
   $('import-card').hidden = Boolean(d.id);
   $('delete').hidden = !d.id;
@@ -113,7 +119,7 @@ async function onImport(text) {
   try {
     const { draft, notice } = await importRecipe(text);
     setDraft(draft);
-    $('import-text').value = '';
+    $('import-text').value = ''; showGo();
     msg('import-msg', notice || 'Got it. Check it over, then save.', notice ? '' : 'ok');
     $('recipe-form').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } catch (err) {
@@ -140,8 +146,8 @@ async function onPhotos(files) {
 async function onPaste() {
   let text = '';
   try { text = await navigator.clipboard.readText(); } catch { /* not allowed: use the box */ }
-  if (!text.trim()) { msg('import-msg', 'Press and hold in the box above, then choose Paste.'); $('import-text').focus(); return; }
-  $('import-text').value = text;
+  if (!text.trim()) { document.body.classList.add('add-box'); msg('import-msg', 'Press and hold in the box above, then choose Paste.'); $('import-text').focus(); return; }
+  $('import-text').value = text; showGo(); document.body.classList.add('add-box');
   onImport(text);
 }
 
@@ -175,6 +181,8 @@ export function initAdd(photoUrl) {
   $('recipe-form').addEventListener('submit', onSubmit);
   $('import-form').addEventListener('submit', (e) => { e.preventDefault(); onImport($('import-text').value); });
   $('import-paste').addEventListener('click', onPaste);
+  $('import-text').addEventListener('input', showGo);
+  $('type-in').addEventListener('click', () => { atStart(false); $('title').focus(); });
   $('import-photos').addEventListener('change', (e) => {
     const files = [...e.target.files];
     e.target.value = '';

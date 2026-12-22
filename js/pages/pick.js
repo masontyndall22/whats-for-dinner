@@ -3,7 +3,7 @@ import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { roundOf, sendPicks, superLeft, recipeById } from '../state.js';
 import { MAX_PICKS } from '../match.js';
-import { taggedPhoto, run, facts, lockedNote } from '../ui.js';
+import { checkedPhoto, run, facts, lockedNote } from '../ui.js';
 import { keyOf, plural } from '../format.js';
 import { go } from '../nav.js';
 import { showNameField } from './settings.js';
@@ -23,7 +23,7 @@ function tile(r) {
   const on = picks.includes(r.id);
   return h('li', { class: `recipe-card pick-card${on ? ' is-on' : ''}` },
     h('button', { type: 'button', class: 'recipe-open', 'data-el': `pick-${r.id}`, 'aria-pressed': String(on), onclick: () => { toggle(r.id); $(`pick-${r.id}`)?.focus({ preventScroll: true }); } },
-      taggedPhoto(r), h('span', { class: 'recipe-title', text: r.title }), h('span', { class: 'recipe-time', text: facts(r, false) })),
+      checkedPhoto(r), h('span', { class: 'recipe-words' }, h('span', { class: 'recipe-title', text: r.title }), h('span', { class: 'recipe-time', text: facts(r, false) }))),
     h('span', { class: `pick${on ? ' is-on' : ''}`, 'aria-hidden': 'true' }, h('span', { class: on ? 'mark-check' : 'mark-plus' })),
     on && superLeft() > 0 ? h('button', {
       type: 'button', class: `pick-star${star === r.id ? ' is-on' : ''}`, 'aria-pressed': String(star === r.id), 'aria-label': `Super like ${r.title}`,

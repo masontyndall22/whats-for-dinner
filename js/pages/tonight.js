@@ -4,7 +4,7 @@ import { $, h, clear, toast } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { changeMeal } from '../state.js';
 import { tonight, placeById, placeByName, placeDeck, savePlace, startTonight, remindTonight, endTonight, pickTonight, dropTonight, votePlace, plannedTonight } from '../tonight-state.js';
-import { MAX_TONIGHT, MODES, fits, tidyLink } from '../tonight.js';
+import { MAX_TONIGHT, tidyLink } from '../tonight.js';
 import { run, showError, lockedNote } from '../ui.js';
 import { norm, plural } from '../format.js';
 import { go } from '../nav.js';
@@ -16,7 +16,6 @@ const FAR = 95; // how far a drag must go to count, in pixels
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let picks = [];    // place ids, in the order tapped
-let mode = 'any';
 let shown = null;  // place id on the top card
 let dragging = false;
 let history = [];  // ids swiped, for Undo
@@ -42,22 +41,14 @@ function pickRow(p) {
 function renderPick(t) {
   const { places } = get();
   const invited = t.status === 'invited';
-  const kind = invited ? t.mode : mode;
-  const suits = places.filter((p) => fits(p, kind) || picks.includes(p.id));
   $('tonight-title').textContent = invited ? `${t.host} wants to order out` : 'Order out tonight';
   $('tonight-sub').textContent = invited
-    ? `${t.picked ? `They picked ${t.picked}. ` : ''}Add up to ${MAX_TONIGHT}${kind === 'any' ? '' : kind === 'in' ? ' for eating in' : ' for going out'}, then swipe. The first place you both like wins.`
+    ? `${t.picked ? `They picked ${t.picked}. ` : ''}Add up to ${MAX_TONIGHT}, then swipe. The first place you both like wins.`
     : `Pick up to ${MAX_TONIGHT} places that sound good, then invite the other person.`;
-  $('tonight-modes').hidden = invited;
-  clear($('tonight-modes')).append(...['in', 'out', 'any'].map((m, i) => h('button', {
-    type: 'button', 'aria-pressed': String(mode === m),
-    onclick: () => { mode = m; picks = picks.filter((id) => placeById(id) && fits(placeById(id), m)); render(); $('tonight-modes').children[i].focus({ preventScroll: true }); },
-  }, MODES[m])));
-  clear($('tonight-list')).append(...(suits.length ? suits.map(pickRow)
-    : [h('li', { class: 'empty', text: places.length ? 'None of your places fit that kind of night. Add one above, or choose Either.' : 'Add a few places you like above. They’re saved for next time.' })]));
+  clear($('tonight-list')).append(...(places.length ? places.map(pickRow) : [h('li', { class: 'empty', text: 'Add a few places you like above. They’re saved for next time.' })]));
   const n = picks.length;
   $('tonight-go').textContent = invited ? (n ? `Add ${n} and start swiping` : 'Skip picking and swipe') : n ? `Invite with ${plural(n, 'pick')}` : 'Invite without picking';
-  $('tonight-go').disabled = !invited && !suits.length;
+  $('tonight-go').disabled = !invited && !places.length;
 }
 
 // Type a new place: it's saved to the list and picked for tonight.
@@ -74,7 +65,7 @@ async function addNew(e) {
 async function send() {
   const t = tonight();
   const mine = picks.filter(placeById);
-  if (!(await run($('tonight-go'), () => startTonight(mine, t.status === 'invited' ? t.mode : mode)))) return;
+  if (!(await run($('tonight-go'), () => startTonight(mine, t.status === 'invited' ? t.mode : 'any')))) return;
   picks = []; history = [];
   if (tonight()?.status === 'invited') toast('Invite sent');
 }
@@ -84,8 +75,7 @@ async function send() {
 function card(p, top) {
   const el = h('article', { class: `swipe-card place-card${top ? ' is-top' : ''}`, 'aria-hidden': top ? null : 'true' },
     placeArt(p, 'place-art'),
-    h('div', { class: 'card-text' }, h('h2', { text: p.name }), placeFacts(p, false) ? h('p', { text: placeFacts(p, false) }) : null,
-      p.ways.length ? h('div', { class: 'card-tags' }, p.ways.map((w) => h('span', { text: w }))) : null),
+    h('div', { class: 'card-text' }, h('h2', { text: p.name }), placeFacts(p) ? h('p', { text: placeFacts(p) }) : null),
     h('b', { class: 'stamp yes', text: 'Sounds good' }), h('b', { class: 'stamp no', text: 'Not tonight' }));
   if (top) drag(el);
   return el;
@@ -98,11 +88,14 @@ function pose(el, x, y) {
   el.querySelector('.no').style.opacity = x < 0 ? strength : 0;
 }
 
+// A quick flick counts too, not only a long drag.
+const flicked = (from, e, d) => Math.abs(d) > 30 && Math.abs(d) / Math.max(1, e.timeStamp - from.t) > 0.5;
+
 function drag(el) {
   let from = null;
   el.addEventListener('pointerdown', (e) => {
     if ((e.button ?? 0) !== 0) return;
-    from = { x: e.clientX, y: e.clientY };
+    from = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     dragging = true;
     el.setPointerCapture(e.pointerId);
     el.classList.add('is-held');
@@ -111,10 +104,11 @@ function drag(el) {
   const end = (e) => {
     if (!from) return;
     const x = e.clientX - from.x;
+    const start = from;
     from = null;
     dragging = false;
     el.classList.remove('is-held');
-    if (e.type === 'pointerup' && Math.abs(x) > FAR) { decide(x > 0 ? 1 : 0); return; }
+    if (e.type === 'pointerup' && (Math.abs(x) > FAR || flicked(start, e, x))) { decide(x > 0 ? 1 : 0); return; }
     pose(el, 0, 0);
     render(); // something may have come in while the card was held
   };

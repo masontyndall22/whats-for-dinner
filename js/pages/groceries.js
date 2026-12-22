@@ -5,11 +5,13 @@ import { groceries, tick, addExtra, removeExtra } from '../state.js';
 import { run, fork, lockedNote } from '../ui.js';
 import { norm } from '../format.js';
 
+let fresh = null; // the item just ticked, so its tick can land
+
 function row({ key, name, amount, from, extraId }, checks) {
   const on = checks.includes(key);
-  return h('li', { class: `grocery${on ? ' is-done' : ''}` },
+  return h('li', { class: `grocery${on ? ' is-done' : ''}${fresh === key ? ' is-new' : ''}` },
     h('label', {},
-      h('input', { type: 'checkbox', checked: on, onchange: (e) => run(null, () => tick(key, e.target.checked)) }),
+      h('input', { type: 'checkbox', checked: on, onchange: (e) => { fresh = e.target.checked ? key : null; setTimeout(() => { fresh = null; }, 700); run(null, () => tick(key, e.target.checked)); } }),
       h('span', { class: 'grocery-name' }, name, from ? h('small', { text: from.join(', ') }) : null),
       amount ? h('span', { class: 'grocery-amount', text: amount }) : null),
     extraId ? h('button', { type: 'button', class: 'meal-x', 'aria-label': `Remove ${name}`, onclick: (e) => run(e.currentTarget, () => removeExtra(extraId)) }, '✕') : null);
@@ -27,6 +29,15 @@ function render() {
   const left = all.filter((i) => !checks.includes(i.key)).length;
   $('grocery-sub').textContent = !all.length ? '' : left ? `${left} of ${all.length} left to get` : 'Everything’s in the cart';
 
+  $('grocery-why').hidden = !items.length;
+  $('cart-bar').hidden = !all.length;
+  $('cart-bar').firstElementChild.style.transform = `scaleX(${all.length ? 1 - left / all.length : 0})`;
+  // Ticked items move down to In the cart, a moment after the tick lands.
+  const done = all.filter((i) => checks.includes(i.key) && i.key !== fresh);
+  for (const [aisle, list] of groups) { const rest = list.filter((i) => !done.includes(i)); if (rest.length) groups.set(aisle, rest); else groups.delete(aisle); }
+  if (done.length) groups.set('In the cart', done);
+  if (fresh) setTimeout(render, 750); // ticked where it was, then it moves down
+
   const box = clear($('grocery-list'));
   if (locked) { box.append(lockedNote()); return; }
   if (!all.length && !loading) box.append(h('div', { class: 'empty' }, fork(), h('p', { text: 'Add meals to This week and their ingredients show up here, already combined.' })));
@@ -38,6 +49,7 @@ function render() {
 }
 
 export function initGroceries() {
+  $('grocery-why').addEventListener('click', (e) => { const on = document.body.classList.toggle('show-why'); e.currentTarget.textContent = on ? 'Hide dinners' : 'Show dinners'; e.currentTarget.setAttribute('aria-pressed', String(on)); });
   $('extra-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = norm($('extra').value);
