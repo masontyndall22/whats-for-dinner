@@ -91,24 +91,37 @@ const openSpots = () => Math.max(0, get().swipe.limit - get().plan.length);
 // What fills a spot right now, or null while an invite is out (its card has the button).
 function fillAction() {
   const { recipes, swipe: s } = get();
-  if (!recipes.length) return { label: 'Add a recipe', note: '', act: () => $('add-open').click() };
+  if (!recipes.length) return { label: 'Add a recipe', note: 'Save some recipes first.', act: () => $('add-open').click() };
   const { status } = roundOf();
   if (status === 'invited') return null;
-  if (status === 'none') return { label: 'Pick recipes', note: '', act: () => go('pick') };
+  if (status === 'none') return { label: 'Pick recipes', note: 'You each pick a few, then swipe. What you both like lands here.', act: () => go('pick') };
   const left = deck().length;
-  return left ? { label: 'Swipe', note: `${left} in the deck`, act: () => go('swipe') }
-    : { label: 'See what’s left', note: s.together.length ? 'You’ve both finished' : '', act: () => go('swipe') };
+  return left ? { label: 'Swipe recipes', note: `${left} left to swipe. What you both like lands here.`, act: () => go('swipe') }
+    : { label: 'See what’s left', note: s.allDone || s.together.length ? 'You’ve both finished swiping.' : 'You’ve swiped them all. Matches land here as the other person swipes.', act: () => go('swipe') };
+}
+
+const notStarted = () => !get().plan.length && (!get().recipes.length || roundOf().status === 'none');
+
+// An empty week, before anyone has started: how deciding together works, in three steps.
+function howItWorks(fill) {
+  const some = get().recipes.length > 0;
+  const steps = [...(some ? ['You each pick a few recipes', 'You both swipe yes or no'] : ['Save some recipes you like', 'You each pick a few, then swipe']), 'What you both like lands here, with a grocery list'];
+  return h('li', { class: 'pick-more how' }, h('div', { class: 'words' }, h('h2', { text: 'Decide together' }),
+    h('ol', {}, steps.map((text) => h('li', { text }))),
+    h('button', { type: 'button', class: 'btn-primary', onclick: fill.act }, fill.label),
+    some ? h('button', { type: 'button', class: 'btn-link', onclick: () => go('recipes') }, 'Or add dinners yourself from Recipes') : null));
 }
 
 // One row for all of them, with − and + for how many, and one button to fill them.
-function spotsRow(fill, quiet) {
+function spotsRow(fill) {
   const n = openSpots();
   if (!n) return null;
-  return h('li', { class: 'spots' }, h('div', { class: 'spots-head' }, h('span', { class: 'spot-text' }, h('b', { text: `${plural(n, 'dinner')} to go` }), fill?.note ? h('small', { text: fill.note }) : null),
+  const intro = notStarted(); // howItWorks has the note and the button
+  return h('li', { class: 'spots' }, h('div', { class: 'spots-head' }, h('span', { class: 'spot-text' }, h('b', { text: `${plural(n, 'dinner')} to decide` }), fill?.note && !intro ? h('small', { text: fill.note }) : null),
     h('div', { class: 'stepper' },
       h('button', { type: 'button', 'aria-label': 'One less dinner', disabled: get().swipe.limit < 2, onclick: () => run(null, () => setLimit(get().swipe.limit - 1)) }, '−'),
       h('button', { type: 'button', 'aria-label': 'One more dinner', onclick: addSpot }, '+'))),
-    fill ? h('button', { type: 'button', class: quiet ? 'btn-ghost' : 'btn-primary', onclick: fill.act }, fill.label) : null);
+    fill && !intro ? h('button', { type: 'button', class: 'btn-primary', onclick: fill.act }, fill.label) : null);
 }
 
 // A week can hold more than its number (dinners added by hand), so count up from whichever is bigger.
@@ -119,11 +132,11 @@ function invite(round) {
   const n = round.picked;
   if (!round.mine) {
     return h('div', { class: 'pick-more is-invite' }, h('div', { class: 'words' }, h('h2', { text: `${round.host} invited you to swipe` }),
-      h('p', { text: n ? `They’ve picked ${n}. Add yours and the deck is ready.` : 'Add your picks and the deck is ready.' }),
+      h('p', { text: n ? `They’ve picked ${n}. Add yours, then you both swipe. What you both like lands here.` : 'Add your picks, then you both swipe. What you both like lands here.' }),
       h('button', { type: 'button', class: 'btn-primary', onclick: () => go('pick') }, 'Add my picks')));
   }
   return h('div', { class: 'pick-more' }, h('div', { class: 'words' }, h('h2', { text: 'Invite sent' }),
-    h('p', { text: `${n ? `You picked ${n}. ` : ''}Swiping opens as soon as they add theirs.` }),
+    h('p', { text: `${n ? `You picked ${n}. ` : ''}Once they add theirs, you both swipe. What you both like lands here.` }),
     h('div', { class: 'button-row' },
       h('button', { type: 'button', class: 'btn-ghost', onclick: (e) => run(e.currentTarget, remindRound, 'Reminder sent') }, 'Remind them'),
       h('button', { type: 'button', class: 'btn-link', onclick: (e) => run(e.currentTarget, cancelRound, 'Invite canceled') }, 'Cancel'))));
@@ -182,7 +195,7 @@ function tonightCard({ recipe, label, title, note, buttons, more }) {
 }
 
 // Returns the id of the meal the card shows, so the list below can leave it out.
-function renderTonight(fill) {
+function renderTonight() {
   const { locked, loading, recipes, plan } = get();
   const box = clear($('week-tonight'));
   if (locked || (loading && !recipes.length)) return null;
@@ -217,11 +230,10 @@ function renderTonight(fill) {
     }));
     return meal.id;
   }
-  const canFill = !plan.length && fill;
-  if (!t && !canFill) return null;
+  if (!t) return null;
   box.append(tonightCard({
-    title: 'Nothing set for tonight', note: plan.length ? `Cook ${plan.length === 1 ? 'the dinner' : 'one of the dinners'} below${t ? ', or order out' : ''}.` : '',
-    buttons: [canFill ? btn('btn-primary', fill.label, fill.act) : null, orderOut('Order out')],
+    title: 'Nothing set for tonight', note: plan.length ? `Cook ${plan.length === 1 ? 'the dinner' : 'one of the dinners'} below, or order out.` : 'Order out, or decide on dinners below.',
+    buttons: [orderOut('Order out')],
   }));
   return null;
 }
@@ -230,7 +242,7 @@ function render() {
   if (sheet) renderRate();
   renderMealSheet();
   const fill = fillAction();
-  const shown = renderTonight(fill);
+  const shown = renderTonight();
   const unrated = toRate();
   $('rate-last').hidden = !unrated.length;
   $('rate-last-text').textContent = `${plural(unrated.length, 'dinner')} from last week to rate.`;
@@ -242,8 +254,9 @@ function render() {
   // Planned days first in week order, then the any-day meals.
   const order = [...plan].sort((a, b) => (a.day ?? 7) - (b.day ?? 7) || a.id - b.id);
   list.append(...order.filter((m) => m.id !== shown).map(row).filter(Boolean));
-  const spots = ready && spotsRow(fill, !plan.length);
+  const spots = ready && spotsRow(fill);
   if (spots) list.append(spots);
+  if (spots && notStarted()) list.append(howItWorks(fill));
   $('week-add').hidden = !ready || openSpots() > 0 || Math.max(swipe.limit, plan.length) >= MAX_DINNERS;
   $('week-actions').hidden = !plan.length;
   const theirs = ready && recipes.length > 0 && roundOf().status === 'invited' && !roundOf().mine;
