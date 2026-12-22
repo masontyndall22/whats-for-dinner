@@ -5,12 +5,19 @@ import { recipeById, planned, addToWeek, removeFromWeek, startEdit, factorOf, ma
 import { scaleLine, isHeading } from '../grocery.js';
 import { photo, run, offMessage, facts, rateBox, siteName } from '../ui.js';
 import { go } from '../nav.js';
+import { closeRecipe } from '../motion.js';
 import { canShare, behind, sendRecipe } from '../sends-state.js';
 import { sharedText } from '../sends.js';
 import { openShare } from './share.js';
 
 let servings = null; // what the screen is scaled to; null = this week's number, or as written
 let shownId = null;
+
+function round(label, path, onclick) {
+  const b = h('button', { type: 'button', class: 'round-btn', 'aria-label': label, onclick });
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  return b;
+}
 
 // Whose recipe it was and where it's been shared, with a way to pass on edits made since.
 function sharing(r) {
@@ -44,9 +51,10 @@ function render() {
     h('div', { class: 'recipe-meta' },
       h('p', { class: 'sub' }, facts(r), r.sourceUrl ? (facts(r) ? ', from ' : 'From ') : '',
         r.sourceUrl ? h('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener', text: siteName(r.sourceUrl) }) : null),
-      h('div', { class: 'recipe-links' },
-        canShare() && !r.needsCheck ? h('button', { type: 'button', class: 'btn-link', 'data-el': 'recipe-share', onclick: () => openShare(r.id) }, 'Share') : null,
-        h('button', { type: 'button', class: 'btn-link', onclick: () => { startEdit(r.id); go('add'); } }, 'Edit'))),
+    ),
+    h('div', { class: 'round-right' },
+      canShare() && !r.needsCheck ? round('Share', 'M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1', () => openShare(r.id)) : null,
+      round('Edit', 'M5 19l1-4L16.5 4.5l3 3L9 18zM14 7l3 3', () => { startEdit(r.id); go('add'); })),
     ...sharing(r),
     r.needsCheck ? h('div', { class: 'alert-banner check-banner' },
       h('p', { text: r.ingredients.length ? 'Saved from the share menu. Check the amounts before you cook it.' : 'Saved from the share menu without a recipe. Add the ingredients.' }),
@@ -73,6 +81,6 @@ function render() {
 }
 
 export function initRecipe() {
-  $('recipe-back').addEventListener('click', () => go('recipes'));
+  $('recipe-back').addEventListener('click', () => closeRecipe());
   subscribe((s, patch) => { if (['viewing', 'recipes', 'plan', 'route', 'loading'].some((k) => k in patch)) render(); });
 }

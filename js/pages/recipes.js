@@ -1,15 +1,17 @@
 // APP FILE: the Recipes tab. Tap a photo to open a recipe, tap + to put it on this week's menu.
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { view, planned, nextMeal, addToWeek, removeFromWeek } from '../state.js';
-import { photo, taggedPhoto, run, offMessage, facts, fork, lockedNote } from '../ui.js';
+import { planned, nextMeal, addToWeek, removeFromWeek } from '../state.js';
+import { photo, checkedPhoto, run, offMessage, facts, fork, lockedNote, chevron } from '../ui.js';
 import { keyOf } from '../format.js';
 import { summary } from '../match.js';
 import { sharedText } from '../sends.js';
 import { usedTags, hasTag } from '../tags.js';
-import { go } from '../nav.js';
+import { openRecipe } from '../motion.js';
 
 let query = '';
+let filtersOpen = false;
+let fresh = null; // the recipe just added, so its tick can land
 let easyOnly = false;
 let sharedOnly = false; // both ways: from another group, or shared with one
 let tag = ''; // the one tag being shown, or '' for all
@@ -21,9 +23,8 @@ function renderNext() {
   box.hidden = !next;
   if (!next) return;
   const { recipe, when } = next;
-  box.append(photo(recipe, 'thumb', true),
-    h('div', {}, h('p', { text: when }), h('h2', { text: recipe.title })),
-    h('button', { type: 'button', class: 'btn-white', 'aria-label': `Cook ${recipe.title}`, onclick: () => { view(recipe.id); go('recipe'); } }, 'Cook'));
+  box.append(h('button', { type: 'button', class: 'row-open', onclick: () => openRecipe(recipe.id) }, photo(recipe, 'thumb', true),
+    h('span', { class: 'row-text' }, h('small', { text: when }), h('b', { text: recipe.title })), chevron()));
 }
 
 // Filters: shared, easy cleanup, then every tag in use. Tap again to clear.
@@ -38,22 +39,31 @@ function renderFilters(recipes, easy) {
     easyOnly || recipes.some(easy) ? chip('Easy cleanup', easyOnly, () => { easyOnly = !easyOnly; }) : null,
     ...tags.map((t) => chip(t, tag === t, () => { tag = tag === t ? '' : t; })),
   ].filter(Boolean));
-  box.hidden = !box.childElementCount;
+  const on = sharedOnly || easyOnly || tag;
+  $('filter-open').hidden = !box.childElementCount;
+  $('filter-open').classList.toggle('is-on', Boolean(on));
+  $('filter-open').setAttribute('aria-expanded', String(filtersOpen));
+  box.hidden = !box.childElementCount || !filtersOpen;
   box.scrollLeft = x;
+}
+
+function sharedMark(text) {
+  const s = h('span', { class: 'shared-mark', title: text }, h('span', { class: 'sr-only', text: `, ${text}` }));
+  s.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3.3 2.200-5.5 5.5-5.5S14 15.7 14 19M16 11a2.5 2.5 0 1 0-.5-4.9M17 13.7c2.5.3 4 2.3 4 5.3"/></svg>');
+  return s;
 }
 
 function card(r) {
   const meal = planned(r.id);
   return h('li', { class: 'recipe-card' },
-    h('button', { type: 'button', class: 'recipe-open', onclick: () => { view(r.id); go('recipe'); } },
-      taggedPhoto(r, tag),
-      h('span', { class: 'recipe-title', text: r.title }),
-      h('span', { class: 'recipe-time', text: facts(r, false) }),
-      sharedText(r) ? h('span', { class: 'recipe-shared', text: sharedText(r) }) : null),
+    h('button', { type: 'button', class: 'recipe-open', onclick: () => openRecipe(r.id) },
+      checkedPhoto(r),
+      h('span', { class: 'recipe-words' }, h('span', { class: 'recipe-title', text: r.title }),
+        h('span', { class: 'recipe-time' }, facts(r, false), sharedText(r) ? sharedMark(sharedText(r)) : null))),
     h('button', {
-      type: 'button', class: `pick${meal ? ' is-on' : ''}`, 'aria-pressed': String(Boolean(meal)),
+      type: 'button', class: `pick${meal ? ' is-on' : ''}${fresh === r.id ? ' is-new' : ''}`, 'aria-pressed': String(Boolean(meal)),
       'aria-label': meal ? `Take ${r.title} off this week` : `Add ${r.title} to this week`,
-      onclick: (e) => run(e.currentTarget, () => (meal ? removeFromWeek(meal.id) : addToWeek(r.id)), meal ? offMessage : 'On this week’s menu'),
+      onclick: (e) => { fresh = meal ? null : r.id; setTimeout(() => { fresh = null; }, 600); run(e.currentTarget, () => (meal ? removeFromWeek(meal.id) : addToWeek(r.id)), meal ? offMessage : 'On this week’s menu'); },
     }, h('span', { class: meal ? 'mark-check' : 'mark-plus', 'aria-hidden': 'true' })));
 }
 
@@ -75,6 +85,7 @@ function render() {
 }
 
 export function initRecipes() {
+  $('filter-open').addEventListener('click', () => { filtersOpen = !filtersOpen; if (!filtersOpen) { easyOnly = sharedOnly = false; tag = ''; } render(); });
   $('search').addEventListener('input', (e) => { query = e.target.value; render(); });
   subscribe((s, patch) => { if (['recipes', 'plan', 'loading', 'error', 'locked'].some((k) => k in patch)) render(); });
   render();

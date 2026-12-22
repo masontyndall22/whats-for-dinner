@@ -6,7 +6,7 @@ import { view } from '../state.js';
 import { keepSent, dropSent, titleFor } from '../sends-state.js';
 import { sender } from '../sends.js';
 import { isHeading } from '../grocery.js';
-import { photo, run, facts, siteName } from '../ui.js';
+import { photo, run, facts, siteName, chevron } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
 
@@ -18,10 +18,10 @@ function renderRow() {
   if (!list.length) return;
   const groups = [...new Set(list.map((s) => s.fromGroup))];
   const one = list.length === 1;
-  box.append(photo(list[0], 'thumb', true),
-    h('div', {}, h('p', { text: one ? `${list[0].copyId ? 'Update from' : 'From'} ${sender(list[0])}` : groups.length === 1 ? `From ${groups[0]}` : `From ${groups.length} groups` }),
-      h('h2', { text: one ? list[0].title : `${plural(list.length, 'recipe')} for you` })),
-    h('button', { type: 'button', class: 'btn-white', 'aria-label': one ? `Look at ${list[0].title}` : 'Look at the recipes', onclick: () => go('sent') }, 'Look'));
+  box.append(h('button', { type: 'button', class: 'row-open', onclick: () => go('sent') }, photo(list[0], 'thumb', true),
+    h('span', { class: 'row-text' }, h('small', { text: one ? `${list[0].copyId ? 'Update from' : 'From'} ${sender(list[0])}` : groups.length === 1 ? `From ${groups[0]}` : `From ${groups.length} groups` }),
+      h('b', { text: one ? list[0].title : `${plural(list.length, 'recipe')} for you` })),
+    chevron()));
 }
 
 const lines = (list, short) => list.map((s) => { const part = isHeading(s) && (!short || s.length < 60); return h('li', { class: part ? 'part' : '', text: part ? s.replace(/:\s*$/, '') : s }); });

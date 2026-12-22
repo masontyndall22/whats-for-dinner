@@ -20,6 +20,7 @@ import { initGroceries } from './pages/groceries.js';
 import { initAlerts } from './pages/alerts.js';
 import { initGroups } from './pages/groups.js';
 import { initSettings } from './pages/settings.js';
+import { initMotion } from './motion.js';
 
 initUpdate(); // registers sw.js
 
@@ -82,6 +83,7 @@ initSettings();
 initGroups();
 initAlerts();
 initNav();
+initMotion();
 load();
 
 // Refresh when the app comes back to the foreground (common on phones).

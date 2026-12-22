@@ -17,7 +17,7 @@
 | votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone. `seen` = that person has been shown the match |
 | ratings | recipeId, rater (name), stars 1-5, cleanup 1-3 | one per person per recipe, kept for good; the app shows averages |
 | rounds | host, picks, status invited/open, deck | one per group per week: the invite to swipe and the dealt deck |
-| places | name, cuisine, price 1-3, away 5/10/15/30 (minutes), ways[] (Takeout, Delivery, Dine in), url, lastOn | name unique in a group; no ways = suits any night |
+| places | name, cuisine, price 1-3, away 5/10/15/30 (minutes), ways[] (no longer shown), url, lastOn | name unique in a group |
 | tonight | night, mode any/in/out, host, picks, status invited/open, deck, dropped, winner | one per group; `tonight_votes` holds the swipes (0/1) |
 | sends | recipeId, fromGroup, toGroup, fromName, status waiting/done | one row per recipe per group it was shared with; sharing again reuses it |
 | settings | dinners, week | dinners a week needs (default 4), week number |
@@ -43,7 +43,7 @@
 - They get a notification and a row at the top of Recipes. `#sent` (no tab) shows the whole recipe, one at a time: "Add to our recipes" or "No thanks".
 - Adding makes a **copy**: photo, note and tags come along; ratings and swipes don't. After that each group can edit its own; nothing changes by itself.
 - **Updates go by sharing again.** A copy remembers its source (`source_id`). When the sender edits a recipe others have, its page offers "Send the update". They choose "Update our copy" (ratings and swipes stay) or "No thanks", and are warned first if they've edited theirs.
-- Under the name in Recipes: "From The Parkers" on a copy, "Shared with The Lees" on one you've shared.
+- A small people mark next to the time in Recipes means it was shared, either way. The recipe page says who: "From The Parkers" or "Shared with The Lees".
 - Until they answer, they see the sender's current version, and deleting the recipe takes it back.
 - If they already have that name, the copy is saved as "Chili from The Parkers" (`copyTitle()` in js/sends.js), and the page says so first.
 - The sender isn't notified about a no. The Share list shows who has a copy, so it can be sent again to a group that doesn't.
@@ -53,19 +53,19 @@
 
 ## Tabs
 
-Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's [fork] Dinner" wordmark), then + (add a recipe) and the bell, on every tab.
+Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's [fork] Dinner" wordmark), then the bell. + (add a recipe) is on Recipes only, so it isn’t mistaken for "add an item" on Groceries.
 
-- **Recipes:** search, the next dinner, then every recipe; + on a photo adds it to this week. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
-- **This week:** the dinners picked. "…" on a meal opens its day, servings and remove. Each dinner still needed is an "Open spot" row: "Add another dinner" adds one, ✕ removes one (that is the `dinners` setting). Start a new week.
-  - **Tonight card**, at the top: the dinner set for today, with "Order out instead"; "Nothing set for tonight"; or how ordering out is going, with "Cook after all". The dinner on the card is left out of the list below.
-  - **Swipe** (`#swipe`, no tab): full screen, opened from the first open spot, or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
+- **Recipes:** search with a filters button beside it, the next dinner, then every recipe; + on a photo adds it to this week. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
+- **This week:** the dinners picked. "…" on a meal opens a panel with its day, servings and "Take off this week". Dinners still needed are one line, "2 dinners to go", with − and + (that is the `dinners` setting); once the week is full, "Add another dinner" adds one. Start a new week.
+  - **Tonight card**, at the top, full width: the dinner set for today (tap the photo for the recipe), with "Order out instead"; "Nothing set for tonight"; or how ordering out is going, with "Cook after all". The dinner on the card is left out of the list below.
+  - **Swipe** (`#swipe`, no tab): full screen, opened from the button under "dinners to go", or from "Swipe for backups" once the week is full. Right = yes, left = no, up = super like. The week's dinners fill in across the top.
   - **Order out tonight** (`#tonight`, no tab): opened from the Tonight card. **Your places** (`#places`, no tab) is the list it uses.
-- **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored.
+- **Groceries:** combined on the phone by `js/grocery.js` from plan + recipes. Never stored. "Show dinners" says which meal each item is for. Ticked items move down to "In the cart".
 
 ## Tags (js/tags.js)
 
 - Optional, up to 6 per recipe. The form always offers the starters (Blackstone, Crockpot, Air fryer, Instant Pot, Grill, Smoker, One pan), plus any the group has typed. Change the starters in `STARTERS`.
-- Recipes has one row of filters: Shared (from another group or shared with one), easy cleanup, then every tag in use. Search finds tags too. They show in a pill on the photo in the grids (the first tag, then "+1"), all in pills on the swipe cards, and in the line under the title on the recipe page.
+- The filters button on Recipes opens one row: Shared (from another group or shared with one), easy cleanup, then every tag in use. Search finds tags too. They show in the line of details on the recipe page and the swipe cards, not on the photos in the grids.
 
 ## Demo
 
@@ -82,6 +82,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 ## The recipe form (js/pages/add.js)
 
+- Add a recipe starts with three choices: Paste a link, Scan a photo, Type it in. The form shows after one of them. The link box appears only if the phone won’t let the app paste.
 - Back, Delete and Save sit in a bar at the top (`form-bar`). Once anything has changed, or an import is waiting to be saved, the bar stays on screen while scrolling and Save turns solid blue.
 - Delete asks "Are you sure?" first, in a box that names the recipe (`delete-ask`).
 
@@ -123,16 +124,23 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - Separate from the weekly recipe swipe: its own tables, its own files, and it never changes the menu by itself.
 - Each group keeps its own places; anyone in the group can add, edit or remove them. No photos to add and no ratings, on purpose.
 - One person picks up to 3 places and invites; the other adds up to 3. Picks count as a yes. A place typed in while picking is saved to the list.
-- The starter chooses Eating in, Going out or Either, which filters the places. A place with nothing ticked fits every kind.
+- There is no eating in / going out choice, and takeout, delivery and dine in aren’t shown or asked for (removed 2026-12-21). The `ways` and `mode` columns are still there: the app sends mode "any" and keeps whatever `ways` a place already had.
 - The deck is about 10 cards. **Everyone's picks come first**, unlike the weekly deck, so each gets a fair shot. Places that won in the last 14 days go last.
 - **Card pictures** (js/place-art.js) are drawn on the phone from the kind of food, or else the place's name, with the same tool as Generate photo. Unknown food gets the logo's fork. New kind of food: add a line to `KINDS`.
 - The first match wins. Every write that sets `winner` checks that there isn't one yet, so two phones can't get different answers. Keep it that way.
-- A place with a link gets an "Order now" button when it wins ("Open their site" on a Going out night). `tidyLink()` allows web addresses only.
+- A place with a link gets an "Order now" button when it wins. `tidyLink()` allows web addresses only.
 - "Not that one" drops it for the night and carries on. If you both wanted another, that one comes up.
 - "Pick for us" chooses from your own picks while you wait, or from what either of you liked once you've both finished without a match.
 - A night runs until 4 am on the phone's clock; the phone sends the date. Starting on a later night clears the old one.
 - If a dinner is planned for that day, the winner's screen offers to move it to "Any day".
 - The feature stays hidden until the Worker sends `tonight`, so the site can go live before the Worker does.
+
+## Look and motion
+
+- One blue button per screen. The rest are soft grey (`btn-ghost`, `btn-soft`) or plain text. Buttons have 14px corners (`--btn-r`).
+- `js/motion.js`: the photo you tap grows into the recipe and shrinks back (iOS 18 and up; older phones just switch). Open a recipe with `openRecipe(id)`, so Back returns to the same tab and the same place on it.
+- The rest is at the end of `styles.css`: one curve (`--ease`), and all of it off for people who turn on Reduce Motion.
+- A quick flick counts as a swipe, as well as a long drag.
 
 ## Updates (js/update.js)
 
@@ -170,7 +178,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-20: sharing is iPhone only and free: Apple Shortcuts, not a native app.
 
-- 2026-12-21: This week has no dinner counter; open spots are rows you add or remove. Ordering out lives on tonight's dinner, not at the bottom of the page.
+- 2026-12-21: open spots are one line with − and + (first built as a row each). Ordering out lives on tonight's dinner, not at the bottom of the page.
 
 - 2026-12-21: sharing between groups sends a copy the other group chooses to add; nothing is shared live. Copies can be edited, and updates go by sharing again.
 

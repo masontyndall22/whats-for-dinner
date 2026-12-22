@@ -26,13 +26,11 @@ function card(r, top) {
     photo(r, 'card-photo', true),
     h('div', { class: 'card-text' },
       r.carry ? h('p', { class: 'why', text: 'You both liked this last week' }) : !r.seen ? h('p', { class: 'why', text: 'New recipe' }) : null,
-      h('h2', { text: r.title }), h('p', { text: factsText(r, true, false) }),
-      r.tags?.length ? h('div', { class: 'card-tags' }, r.tags.map((t) => h('span', { text: t }))) : null),
+      h('h2', { text: r.title }), h('p', { text: factsText(r) })),
     facts,
     h('b', { class: 'stamp yes', text: 'Sounds good' }), h('b', { class: 'stamp no', text: 'Not this week' }), h('b', { class: 'stamp super', text: 'Super like' }));
   if (top) {
-    el.append(h('button', { type: 'button', class: 'card-info', 'aria-expanded': 'false', onclick: (e) => flip(facts, e.currentTarget) }, 'Ingredients'),
-      undoButton('card-undo'));
+    el.append(h('button', { type: 'button', class: 'card-info', 'aria-expanded': 'false', onclick: (e) => flip(facts, e.currentTarget) }, 'Ingredients'));
     drag(el);
   }
   return el;
@@ -64,11 +62,14 @@ function pose(el, x, y) {
   for (const [k, cls] of Object.entries(STAMP)) el.querySelector(cls).style.opacity = Number(k) === way ? strength : 0;
 }
 
+// A quick flick counts too, not only a long drag.
+const flicked = (from, e, d) => Math.abs(d) > 30 && Math.abs(d) / Math.max(1, e.timeStamp - from.t) > 0.5;
+
 function drag(el) {
   let from = null;
   el.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, .card-facts') || (e.button ?? 0) !== 0) return;
-    from = { x: e.clientX, y: e.clientY };
+    from = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     dragging = true;
     el.setPointerCapture(e.pointerId);
     el.classList.add('is-held');
@@ -78,11 +79,12 @@ function drag(el) {
     if (!from) return;
     const x = e.clientX - from.x;
     const y = e.clientY - from.y;
+    const start = from;
     from = null;
     dragging = false;
     el.classList.remove('is-held');
     const way = lean(x, y);
-    if (e.type === 'pointerup' && (way === 2 ? -y : Math.abs(x)) > FAR) { decide(way); return; }
+    if (e.type === 'pointerup' && ((way === 2 ? -y : Math.abs(x)) > FAR || flicked(start, e, way === 2 ? y : x))) { decide(way); return; }
     pose(el, 0, 0);
     queueMicrotask(showMatches); // one may have waited for the card to land
     if (e.type === 'pointerup' && Math.hypot(x, y) < 8) el.querySelector('.card-info').click(); // a tap
@@ -168,6 +170,7 @@ function render() {
 
   const cards = name ? deck() : [];
   const top = cards[0];
+  clear($('swipe-undo')).append(...(top ? [undoButton('bell')] : []));
   $('swipe-buttons').hidden = locked || !name || !top;
   for (const b of ['swipe-no', 'swipe-yes']) $(b).disabled = !top;
   $('swipe-super').disabled = !top || superLeft() < 1;

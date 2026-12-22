@@ -1,46 +1,75 @@
 // APP FILE: the This Week tab. One running menu; days are optional.
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { recipeById, removeFromWeek, changeMeal, startNewWeek, addToWeek, toRate, view, deck, setLimit, roundOf, remindRound, cancelRound } from '../state.js';
+import { recipeById, removeFromWeek, changeMeal, startNewWeek, addToWeek, toRate, deck, setLimit, roundOf, remindRound, cancelRound } from '../state.js';
 import { tonight, placeById, placeDeck, plannedTonight, endTonight } from '../tonight-state.js';
 import { nightOf } from '../tonight.js';
 import { photo, run, offMessage, rateBox, lockedNote } from '../ui.js';
 import { plural } from '../format.js';
 import { go } from '../nav.js';
+import { openRecipe as openDish } from '../motion.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-let openMeal = null; // the meal whose day and servings are showing
+let openMeal = null; // the meal whose settings are open
 
 const today = () => new Date(`${nightOf()}T12:00:00`).getDay();
 
 // "…": opens the day, servings and remove.
-function moreButton(meal, r) {
-  const open = openMeal === meal.id;
+const moreButton = (meal, r) => {
   const more = h('button', {
-    type: 'button', class: 'meal-more', 'data-el': `meal-${meal.id}`, 'aria-expanded': String(open), 'aria-label': `Change day or servings for ${r.title}`,
-    onclick: () => { openMeal = open ? null : meal.id; render(); $(`meal-${meal.id}`)?.focus({ preventScroll: true }); },
+    type: 'button', class: 'meal-more', 'data-el': `meal-${meal.id}`, 'aria-haspopup': 'dialog', 'aria-label': `Change day or servings for ${r.title}`,
+    onclick: () => openMealSheet(meal.id),
   });
   more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>';
   return more;
+};
+
+// ---------- One meal's settings, in a panel from the bottom ----------
+
+function openMealSheet(id) {
+  openMeal = id;
+  renderMealSheet();
+  document.documentElement.style.overflow = 'hidden';
+  $('meal-title').focus({ preventScroll: true });
 }
 
-function mealTools(meal, r) {
-  if (openMeal !== meal.id) return null;
+function closeMealSheet() {
+  if (openMeal == null) return;
+  const id = openMeal;
+  openMeal = null;
+  $('meal-sheet').hidden = true; // what's in it stays put while it slides away
+  document.documentElement.style.overflow = '';
+  $(`meal-${id}`)?.focus({ preventScroll: true });
+}
+
+function renderMealSheet() {
+  if (openMeal == null) return;
+  const meal = get().plan.find((m) => m.id === openMeal);
+  const r = meal && recipeById(meal.recipeId);
+  if (!r) { closeMealSheet(); return; } // taken off, maybe on the other phone
   const n = meal.servings || r.servings;
+  const box = $('meal-settings');
+  const focused = box.contains(document.activeElement) && document.activeElement.dataset.el;
+  const setDay = (day) => { if (day !== meal.day) run(null, () => changeMeal(meal.id, { day })); };
   const serve = (d) => run(null, () => changeMeal(meal.id, { servings: Math.max(1, Math.min(100, n + d)) }));
-  return h('div', { class: 'meal-tools' },
-    h('select', { 'aria-label': `Day for ${r.title}`, onchange: (e) => run(null, () => changeMeal(meal.id, { day: e.target.value === '' ? null : Number(e.target.value) })) },
-      h('option', { value: '', text: 'Any day', selected: meal.day == null }),
-      DAYS.map((d, i) => h('option', { value: i, text: d.slice(0, 3), selected: meal.day === i }))),
-    r.servings ? h('div', { class: 'stepper' },
-      h('button', { type: 'button', 'aria-label': 'Fewer servings', onclick: () => serve(-1) }, '−'),
-      h('span', { text: `Serves ${n}` }),
-      h('button', { type: 'button', 'aria-label': 'More servings', onclick: () => serve(1) }, '+')) : null,
-    h('button', { type: 'button', class: 'meal-x', 'aria-label': `Take ${r.title} off this week`, onclick: (e) => run(e.currentTarget, () => removeFromWeek(meal.id), offMessage) }, '✕'));
+  const dayButton = (day, text, label) => h('button', {
+    type: 'button', class: 'day', 'data-el': `day-${day ?? 'any'}`, 'aria-pressed': String((meal.day ?? null) === day), 'aria-label': label, onclick: () => setDay(day),
+  }, text);
+  $('meal-title').textContent = r.title;
+  clear(box).append(...[
+    h('div', { class: 'days', role: 'group', 'aria-label': 'Day' }, DAYS.map((d, i) => dayButton(i, d.slice(0, 3), i === today() ? `${d}, tonight` : d)), dayButton(null, 'Any day')),
+    n ? h('div', { class: 'meal-serves' }, h('span', { text: 'Servings' }), h('div', { class: 'stepper' },
+      h('button', { type: 'button', 'data-el': 'meal-fewer', 'aria-label': 'Fewer servings', disabled: n <= 1, onclick: () => serve(-1) }, '−'),
+      h('span', { text: String(n) }),
+      h('button', { type: 'button', 'data-el': 'meal-extra', 'aria-label': 'More servings', onclick: () => serve(1) }, '+'))) : null,
+    h('button', { type: 'button', class: 'btn-delete', 'data-el': 'meal-remove', onclick: (e) => run(e.currentTarget, () => removeFromWeek(meal.id), offMessage) }, 'Take off this week'),
+  ].filter(Boolean));
+  if (focused) $(focused)?.focus({ preventScroll: true });
+  $('meal-sheet').hidden = false;
 }
 
-const openRecipe = (r) => { view(r.id); go('recipe'); };
+const openRecipe = (r) => openDish(r.id);
 
 function row(meal) {
   const r = recipeById(meal.recipeId);
@@ -50,11 +79,11 @@ function row(meal) {
   return h('li', { class: 'meal' }, h('div', { class: 'meal-row' },
     h('button', { type: 'button', class: 'meal-open', onclick: () => openRecipe(r) },
       photo(r, 'thumb'), h('span', {}, h('b', { text: r.title }), h('small', { text: [day, n && `serves ${n}`].filter(Boolean).join(', ') }))),
-    moreButton(meal, r)), mealTools(meal, r));
+    moreButton(meal, r)));
 }
 
 // ---------- Open spots: how many dinners the week still needs ----------
-// The number of rows is the setting. Add another dinner makes one more, ✕ takes one away.
+// − and + change the setting. Once the week is full, Add another dinner makes one more.
 
 const MAX_DINNERS = 14; // the Worker's limit too
 const openSpots = () => Math.max(0, get().swipe.limit - get().plan.length);
@@ -71,16 +100,15 @@ function fillAction() {
     : { label: 'See what’s left', note: s.together.length ? 'You’ve both finished' : '', act: () => go('swipe') };
 }
 
-// Only the first spot has the button, so it isn't repeated down the page.
-function spot(i, fill, quiet) {
-  const action = i === 0 ? fill : null;
-  return h('li', { class: 'meal-row spot' }, h('span', { class: 'spot-box', 'aria-hidden': 'true' }),
-    h('span', { class: 'spot-text' }, h('b', { text: 'Open spot' }), action?.note ? h('small', { text: action.note }) : null),
-    action ? h('button', { type: 'button', class: quiet ? 'btn-ghost' : 'btn-primary', onclick: action.act }, action.label) : null,
-    get().swipe.limit > 1 ? h('button', {
-      type: 'button', class: 'meal-x', 'aria-label': 'Remove this open spot',
-      onclick: () => { run(null, () => setLimit(get().swipe.limit - 1)); $('week-add').focus({ preventScroll: true }); },
-    }, '✕') : null);
+// One row for all of them, with − and + for how many, and one button to fill them.
+function spotsRow(fill, quiet) {
+  const n = openSpots();
+  if (!n) return null;
+  return h('li', { class: 'spots' }, h('div', { class: 'spots-head' }, h('span', { class: 'spot-text' }, h('b', { text: `${plural(n, 'dinner')} to go` }), fill?.note ? h('small', { text: fill.note }) : null),
+    h('div', { class: 'stepper' },
+      h('button', { type: 'button', 'aria-label': 'One less dinner', disabled: get().swipe.limit < 2, onclick: () => run(null, () => setLimit(get().swipe.limit - 1)) }, '−'),
+      h('button', { type: 'button', 'aria-label': 'One more dinner', onclick: addSpot }, '+'))),
+    fill ? h('button', { type: 'button', class: quiet ? 'btn-ghost' : 'btn-primary', onclick: fill.act }, fill.label) : null);
 }
 
 // A week can hold more than its number (dinners added by hand), so count up from whichever is bigger.
@@ -146,12 +174,11 @@ async function finishRate() {
 
 const btn = (cls, text, onclick) => h('button', { type: 'button', class: cls, onclick }, text);
 
-function tonightCard({ recipe, label, title, note, buttons, more, tools }) {
+function tonightCard({ recipe, label, title, note, buttons, more }) {
   return h('section', { class: `tonight-card${recipe ? ' has-photo' : ''}`, 'aria-label': 'Tonight' },
-    h('div', { class: 'tonight-face' }, recipe ? photo(recipe, 'tonight-photo', true) : null, more,
+    h('div', { class: 'tonight-face' }, recipe ? h('button', { type: 'button', class: 'tonight-open', 'aria-label': `Open ${recipe.title}`, onclick: () => openRecipe(recipe) }, photo(recipe, 'tonight-photo', true)) : null, more,
       h('div', { class: 'tonight-text' }, label ? h('p', { text: label }) : null, h('h2', { text: title }), note ? h('p', { text: note }) : null,
-        h('div', { class: 'tonight-buttons' }, buttons))),
-    tools);
+        h('div', { class: 'tonight-buttons' }, buttons))));
 }
 
 // Returns the id of the meal the card shows, so the list below can leave it out.
@@ -185,8 +212,8 @@ function renderTonight(fill) {
   if (meal) {
     const recipe = recipeById(meal.recipeId);
     box.append(tonightCard({
-      recipe, label: 'Tonight', title: recipe.title, more: moreButton(meal, recipe), tools: mealTools(meal, recipe),
-      buttons: [btn('btn-primary', 'Open recipe', () => openRecipe(recipe)), orderOut('Order out instead')],
+      recipe, label: 'Tonight', title: recipe.title, more: moreButton(meal, recipe),
+      buttons: [orderOut('Order out instead')],
     }));
     return meal.id;
   }
@@ -201,6 +228,7 @@ function renderTonight(fill) {
 
 function render() {
   if (sheet) renderRate();
+  renderMealSheet();
   const fill = fillAction();
   const shown = renderTonight(fill);
   const unrated = toRate();
@@ -214,8 +242,9 @@ function render() {
   // Planned days first in week order, then the any-day meals.
   const order = [...plan].sort((a, b) => (a.day ?? 7) - (b.day ?? 7) || a.id - b.id);
   list.append(...order.filter((m) => m.id !== shown).map(row).filter(Boolean));
-  if (ready) list.append(...Array.from({ length: openSpots() }, (_, i) => spot(i, fill, !plan.length)));
-  $('week-add').hidden = !ready || Math.max(swipe.limit, plan.length) >= MAX_DINNERS;
+  const spots = ready && spotsRow(fill, !plan.length);
+  if (spots) list.append(spots);
+  $('week-add').hidden = !ready || openSpots() > 0 || Math.max(swipe.limit, plan.length) >= MAX_DINNERS;
   $('week-actions').hidden = !plan.length;
   const theirs = ready && recipes.length > 0 && roundOf().status === 'invited' && !roundOf().mine;
   clear($('week-invite')).append(...(theirs ? [invite(roundOf())] : []));
@@ -234,9 +263,10 @@ export function initWeek() {
   $('week-add').addEventListener('click', addSpot);
   $('week-clear').addEventListener('click', () => openRate(get().plan.map((p) => p.recipeId), true));
   $('rate-last-open').addEventListener('click', () => openRate(toRate().map((r) => r.id), false));
+  for (const el of ['meal-close', 'meal-close-bg']) $(el).addEventListener('click', closeMealSheet);
   $('rate-go').addEventListener('click', finishRate);
   for (const el of ['rate-close', 'rate-close-bg']) $(el).addEventListener('click', closeRate);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) closeRate(); });
-  subscribe((s, patch) => { if (['plan', 'recipes', 'swipe', 'tonight', 'places', 'loading', 'locked'].some((k) => k in patch)) render(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) closeRate(); else if (e.key === 'Escape') closeMealSheet(); });
+  subscribe((s, patch) => { if ('route' in patch) closeMealSheet(); if (['plan', 'recipes', 'swipe', 'tonight', 'places', 'loading', 'locked'].some((k) => k in patch)) render(); });
   render();
 }
