@@ -29,7 +29,7 @@ function render() {
   const left = all.filter((i) => !checks.includes(i.key)).length;
   $('grocery-sub').textContent = !all.length ? '' : left ? `${left} of ${all.length} left to get` : 'Everything’s in the cart';
 
-  // Nothing on the list: no count or progress line, so the add box sits right under the title.
+  // Nothing on the list: no count or progress line.
   $('grocery-head').hidden = $('cart-bar').hidden = !all.length;
   $('grocery-why').hidden = !items.length;
   $('cart-bar').firstElementChild.style.transform = `scaleX(${all.length ? 1 - left / all.length : 0})`;
