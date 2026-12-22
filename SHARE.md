@@ -5,7 +5,7 @@ Button names can differ slightly between iOS versions.
 
 ## 1. For links: "Save to Dinner"
 
-Works with recipe websites and TikTok.
+Works with recipe websites. For TikTok and Instagram, use screenshots (part 2).
 
 1. Open the **Shortcuts** app and tap **+**. Name it **Save to Dinner**.
 2. Tap the **ⓘ** (info) button and turn on **Show in Share Sheet**.
@@ -24,7 +24,7 @@ Works with recipe websites and TikTok.
 
 ## 2. For screenshots: "Scan to Dinner"
 
-Works with Instagram captions, recipes shown in a video, cookbook pages and handwriting. Needs the AI key on the server.
+Works with TikTok and Instagram captions, recipes shown in a video, cookbook pages and handwriting. Needs the AI key on the server.
 
 1. Make another Shortcut named **Scan to Dinner**. Turn on **Show in Share Sheet** and leave only **Images** on.
 2. Add these actions in order. Each one should use the result of the one before it:
@@ -45,8 +45,8 @@ Works with Instagram captions, recipes shown in a video, cookbook pages and hand
 
 ## Using them
 
-- **TikTok or a website:** Share, then **Save to Dinner**. In TikTok you may need **More** to see the full iPhone menu.
-- **Instagram:** open the full caption, take a screenshot, then share the screenshot to **Scan to Dinner**. Pick up to 4 in Photos for a long one.
+- **A website:** Share, then **Save to Dinner**.
+- **TikTok or Instagram:** open the full caption, take a screenshot, then share the screenshot to **Scan to Dinner**. Pick up to 4 in Photos for a long one.
 - The first time, iPhone asks to allow the connection. Choose **Always Allow**.
 - Reading a screenshot can take up to 40 seconds. A message then says what was saved, or why nothing was.
 - The recipe shows **Needs a check** until you tap **Looks right** or save an edit.

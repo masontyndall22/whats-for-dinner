@@ -217,12 +217,22 @@ export const deleteRecipe = (id) => write('DELETE', `/api/recipes/${id}`, {}, ({
 
 export const findLink = (text) => String(text || '').match(/https?:\/\/[^\s<>"']+/i)?.[0] || '';
 
+// Posts that can't be read from their link: TikTok stopped sending captions in October 2026, and Instagram never has.
+function screenshotOnly(link) {
+  let host = '';
+  try { host = new URL(link).hostname; } catch { /* not a full address: the server says so */ }
+  if (/(^|\.)tiktok\.com$/i.test(host)) return 'TikTok';
+  return /(^|\.)(instagram\.com|instagr\.am)$/i.test(host) ? 'Instagram' : '';
+}
+
 // input: a link, or a recipe's text. Returns { draft, notice }; the caller shows it in the form.
 export async function importRecipe(input) {
   const raw = String(input || '').trim();
   const link = findLink(raw);
   const isLink = link && raw.length - link.length < 120; // a share message around a link is still a link
   if (!raw) throw new Error('Paste a link or a recipe first.');
+  const app = isLink && screenshotOnly(link);
+  if (app) throw new Error(`${app} doesn’t let apps read its recipes. Screenshot the ingredients and steps, then tap Scan a photo.`);
   if (!live()) {
     if (isLink) throw new Error(isDemo() ? 'Links are off in the demo. Paste a recipe’s text to see how importing works.' : 'Links work once the server is set up. For now, paste the recipe’s text.');
     return { draft: fromText(raw, {}), notice: '' };
