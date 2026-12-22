@@ -141,6 +141,7 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em
 .fine { color: var(--muted); margin: 0; font-size: 15px; }
 .fine:empty { display: none; }
 .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 44px 24px; }
+.empty .btn-primary { margin-top: 10px; }
 /* No photo: two buttons side by side. With one: the photo, and its buttons stacked beside it to the same height. */
 .photo-field { display: flex; align-items: center; gap: 14px; }
 .photo-shot { position: relative; flex: none; }
@@ -392,6 +393,13 @@ body[data-route="places"] .toast { bottom: calc(var(--tabbar-h) + var(--tab-pad)
 .pick-more .btn-primary { width: auto; min-height: 44px; font-size: 16px; }
 .swipe-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin-top: 24px; padding: 0; border: solid var(--line-soft); border-width: 1px 0; background: none; text-align: left; }
 .swipe-row small { color: var(--muted); font-size: 15px; }
+/* An empty week: how deciding together works */
+.how { margin: 0; }
+.how ol { display: grid; gap: 10px; margin: 14px 0 18px; counter-reset: how; }
+.how ol li { display: flex; gap: 12px; font-size: 16px; line-height: 1.35; counter-increment: how; }
+.how ol li::before { content: counter(how); flex: none; width: 1ch; color: var(--accent); font-weight: 600; }
+.pick-more.how .btn-primary { width: 100%; }
+.how .btn-link { display: block; min-height: 44px; margin: 6px auto -8px; }
 /* An invite to you sits above the list */
 .week-invite .pick-more { margin: 0 0 22px; }
 
