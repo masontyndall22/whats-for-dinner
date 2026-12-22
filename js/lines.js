@@ -27,7 +27,12 @@ export function lineEditor(name, { one, hints = [], numbered = false }) {
       if (numbered) b.previousSibling.textContent = part ? '' : (n += 1);
       b.setAttribute('aria-label', `${one} ${i + 1}`);
       b.placeholder = all.length <= hints.length ? hints[i] : '';
-      b.parentNode.lastChild.setAttribute('aria-label', `Remove ${one.toLowerCase()} ${i + 1}`);
+      const what = `${one.toLowerCase()} ${i + 1}`;
+      if (!numbered) { b.parentNode.lastChild.setAttribute('aria-label', `Remove ${what}`); return; }
+      const [up, down] = b.parentNode.lastChild.children;
+      b.nextSibling.setAttribute('aria-label', `Move, add after or remove ${what}`);
+      up.disabled = i === 0;
+      down.disabled = i === all.length - 1;
     });
   }
 
@@ -35,7 +40,37 @@ export function lineEditor(name, { one, hints = [], numbered = false }) {
     const box = h('textarea', { rows: 1, enterkeyhint: 'next', autocomplete: 'off', autocapitalize: numbered ? 'sentences' : 'off', oninput: onInput, onkeydown: onKey });
     box.value = value;
     return h('li', {}, numbered ? h('span', { class: 'line-number', 'aria-hidden': 'true' }) : null, box,
-      h('button', { type: 'button', class: 'meal-x', onclick: (e) => remove(e.currentTarget.parentNode) }, '✕'));
+      ...(numbered ? tools() : [h('button', { type: 'button', class: 'meal-x', onclick: (e) => remove(e.currentTarget.parentNode) }, '✕')]));
+  }
+
+  // Steps have an order, so "…" opens a line of buttons under the step: move it, add one after it, or remove it.
+  function tools() {
+    const button = (label, action, cls = '') => h('button', { type: 'button', class: `line-tool${cls}`, onclick: (e) => action(e.currentTarget.closest('li'), e.currentTarget) }, label);
+    return [
+      h('button', { type: 'button', class: 'meal-more', 'aria-expanded': 'false', onclick: (e) => open(e.currentTarget.parentNode) }, h('span', { 'aria-hidden': 'true', text: '…' })),
+      h('div', { class: 'line-tools', hidden: true },
+        button('Move up', (li, btn) => move(li, -1, btn)), button('Move down', (li, btn) => move(li, 1, btn)),
+        button('Add after', (li) => { open(null); const next = add(li); sync(); focus(next); }), button('Remove', remove, ' is-remove')),
+    ];
+  }
+
+  // One step's buttons at a time. Tapping "…" again closes them.
+  function open(li) {
+    for (const other of list.children) {
+      const on = other === li && other.lastChild.hidden;
+      other.lastChild.hidden = !on;
+      other.querySelector('.meal-more').setAttribute('aria-expanded', String(on));
+    }
+  }
+
+  function move(li, by, btn) {
+    const other = by < 0 ? li.previousElementSibling : li.nextElementSibling;
+    if (!other) return;
+    if (by < 0) other.before(li); else other.after(li);
+    sync();
+    const at = btn.disabled ? li.querySelector('.line-tool:not(:disabled)') : btn; // reached the top or bottom
+    at.focus({ preventScroll: true });
+    li.scrollIntoView({ block: 'nearest' }); // follow it, so it can be moved again
   }
 
   function focus(li, atEnd = true) {

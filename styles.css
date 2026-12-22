@@ -179,6 +179,13 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em
 .line-list textarea { flex: 1; min-width: 0; overflow: hidden; resize: none; }
 .line-list .meal-x { margin: 2px -12px 0 0; }
 .line-number { flex: none; width: 26px; padding-top: 11px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A step's "…" and the buttons under it */
+.line-list li:has(> .line-tools) { flex-wrap: wrap; scroll-margin: calc(var(--sat) + 90px) 0 calc(var(--tabbar-h) + 40px); }
+.line-list .meal-more { margin: 2px -12px 0 0; }
+.line-tools { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 8px 26px; }
+.line-tool { flex: 1 0 40%; min-height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: var(--soft); font-size: 15px; font-weight: 500; white-space: nowrap; }
+.line-tool.is-remove { color: var(--bad); }
+.line-tool:disabled { cursor: default; }
 .line-more { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 500; }
 .line-more svg { width: 18px; height: 18px; stroke-width: 2; }
 
