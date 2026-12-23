@@ -147,6 +147,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - `js/motion.js`: the photo you tap grows into the recipe and shrinks back (iOS 18 and up; older phones just switch). Open a recipe with `openRecipe(id)`, so Back returns to the same tab and the same place on it.
 - The rest is at the end of `styles.css`: one curve (`--ease`), and all of it off for people who turn on Reduce Motion.
 - A quick flick counts as a swipe, as well as a long drag.
+- Opened from the Home Screen, every page is at least as tall as the screen (`html` in `styles.css`). Without that, iOS 26 leaves a gap under the tab bar on short pages. Keep it that way.
 
 ## Updates (js/update.js)
 
