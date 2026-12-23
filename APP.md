@@ -11,7 +11,7 @@
 
 | Entity | Fields | Rules |
 |--------|--------|-------|
-| groups | name, PIN (hash only) | group 1 is the owner's and uses the `APP_PIN` secret; only group 1 can make groups |
+| groups | name, PIN (hash only) | group 1 is the owner's and uses the `APP_PIN` secret; only group 1 can make or delete groups; each group can rename itself |
 | recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, image, addedBy | title unique; ingredients kept exactly as written; `needsCheck` = shared from a phone, not looked over yet |
 | plan | recipeId, day (0 = Sunday, null = any), servings | one running week; a recipe is on it once |
 | votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone. `seen` = that person has been shown the match |
@@ -34,6 +34,9 @@
 - **Every query must be limited to the group:** `group_id = ?` on recipes, grocery_checks, grocery_edits, grocery_extras, places, tonight and push_subs; the `MINE` condition on plan, votes, ratings and recipe_images.
 - `title_key`, `item_key` and `settings.name` carry `prefix(env)` so two groups can use the same value.
 - Use `notifyGroup()`, not `notifyAll()`.
+- **Renaming** (Settings, any group, its own name only) changes the name everywhere at once, including on recipes already shared.
+- **Deleting** (Settings, group 1 only, never group 1 itself) removes everything the group has, in `removeGroup()`. A new table with a group's data needs a line there. Copies other groups made stay. Phones that were in it keep notifications on for the next PIN they open.
+- Both stay hidden until the Worker sends `canEdit`, so the site can go live before the Worker does.
 - Photos are served without a PIN, but only at their exact `?v=` address.
 - `sw.js` downloads each photo in full before showing it, retries a dropped one, and keeps it on the phone (cache `whats-for-dinner-photos`, not cleared by a new `VERSION`).
 - 30 wrong PINs an hour from one address locks that address out until the next hour. 40 imports a day per group.

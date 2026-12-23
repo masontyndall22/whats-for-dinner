@@ -30,7 +30,7 @@ const linked = Number(new URLSearchParams(location.search).get('view')) || null;
 if (linked) { store('viewing', String(linked)); history.replaceState(null, '', location.pathname + location.hash); }
 
 set({
-  group: null, // { id, name, owner }: whose kitchen is open
+  group: null, // { id, name, owner, canEdit }: whose kitchen is open. canEdit = the server can rename and delete groups
   locked: false, // no PIN yet, or a wrong one: there is nothing to show
   recipes: [], plan: [], checks: [], extras: [], updated: null, loading: true, error: null,
   edits: null, // null = the server can't save them yet, so Edit stays hidden
@@ -71,7 +71,7 @@ const withEdits = (edits, changes) => {
 function apply(snap) {
   const data = {
     recipes: snap?.recipes || [], plan: snap?.plan || [], checks: snap?.checks || [], extras: snap?.extras || [], updated: snap?.updated || null,
-    swipe: snap?.swipe || previewSwipe(snap), group: live() ? snap?.group || null : { id: 1, name: isDemo() ? 'the demo kitchen' : 'Home', owner: !isDemo() },
+    swipe: snap?.swipe || previewSwipe(snap), group: live() ? snap?.group || null : { id: 1, name: isDemo() ? 'the demo kitchen' : pretend[0].name, owner: !isDemo(), canEdit: !isDemo() },
   };
   // A server that hasn't been updated yet sends no places: tonight stays null and the feature stays hidden.
   data.places = (live() ? snap?.places : preview.places) || [];
@@ -170,17 +170,32 @@ export async function write(method, path, body, change, before) {
 }
 
 // ---------- Groups ----------
-// Group 1 only. In preview mode the list is pretend and lasts until the page is closed.
+// Group 1 only, except renaming: every group can change its own name. In preview mode the list is pretend and lasts until the page is closed.
 
 let pretend = [{ id: 1, name: 'Home', recipes: 6 }];
-const groupCall = (path, body, stub) => (live() ? call('POST', path, { ...body, pin: requirePin() }) : Promise.resolve(stub()));
+const groupCall = (path, body, stub, method = 'POST') => (live() ? call(method, path, { ...body, pin: requirePin() }) : Promise.resolve(stub()));
 const pretendPin = () => `basil-lemon-toast-${1000 + Math.floor(Math.random() * 9000)}`;
 export const listGroups = () => groupCall('/api/groups/list', {}, () => ({ groups: pretend }));
 export const createGroup = (name) => groupCall('/api/groups', { name }, () => {
-  pretend = [...pretend, { id: pretend.length + 1, name, recipes: 0 }];
+  pretend = [...pretend, { id: Math.max(...pretend.map((g) => g.id)) + 1, name, recipes: 0 }];
   return { groups: pretend, code: pretendPin() };
 });
 export const newGroupPin = (id) => groupCall(`/api/groups/${id}/code`, {}, () => ({ groups: pretend, code: pretendPin() }));
+
+export const deleteGroup = (id) => groupCall(`/api/groups/${id}`, {}, () => {
+  pretend = pretend.filter((g) => g.id !== id);
+  return { groups: pretend };
+}, 'DELETE');
+export async function renameGroup(name) {
+  const { group: { id }, pin } = get();
+  const { group } = await groupCall(`/api/groups/${id}/name`, { name }, () => {
+    pretend = pretend.map((g) => (g.id === id ? { ...g, name } : g));
+    return { group: { ...get().group, name } };
+  });
+  if (pin !== get().pin) return; // switched kitchens while saving
+  if (live()) { const cached = readJson(CACHE); if (cached) storeJson(CACHE, { ...cached, group }); }
+  set({ group });
+}
 
 // ---------- Recipes ----------
 

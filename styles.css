@@ -488,6 +488,8 @@ body.is-demo .page[data-page="tonight"].is-stage { min-height: 380px; height: ca
 
 /* Groups, in Settings */
 .groups .fine { margin: 0; }
+.group-mine { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.group-mine p { min-width: 0; overflow-wrap: anywhere; }
 .groups .alerts-title { margin-top: 16px; }
 .groups .toolbar { margin: 12px 0 0; }
 .groups .search { background: var(--field); border-color: var(--line); }
@@ -496,6 +498,9 @@ body.is-demo .page[data-page="tonight"].is-stage { min-height: 380px; height: ca
 .group-code { display: block; margin: 4px 0 8px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; color: var(--accent); user-select: all; -webkit-user-select: all; }
 .group-fresh .btn-ghost { margin-top: 10px; }
 .group-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.group-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.group-tools { display: flex; flex: none; gap: 18px; }
+.group-tools .is-bad { color: var(--bad); }
 .group-list b { display: block; font-weight: 500; }
 .group-list small { color: var(--muted); }
 
