@@ -40,6 +40,9 @@ body:is([data-route="recipe"], [data-route="sent"]) { padding-bottom: calc(var(-
 button, input, select, textarea { font: inherit; color: inherit; }
 /* Opened from the Home Screen: scrolling only, no pinch or double-tap zoom. js/app.js has the other half. */
 @media (display-mode: standalone) { html { touch-action: pan-x pan-y; } }
+/* iOS 26 leaves a gap under the tab bar, as tall as the status bar, whenever the page is shorter than the screen
+   (WebKit bug 301108). A page as tall as the screen gets the whole screen. min() stops it scrolling elsewhere. */
+@media (display-mode: standalone) { html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); } }
 button { cursor: pointer; }
 a { color: var(--accent); }
 ul, ol { list-style: none; margin: 0; padding: 0; }
