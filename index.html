@@ -263,7 +263,14 @@
         <input type="password" data-el="pin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Letters or numbers">
       </label>
       <div class="groups">
-        <p class="fine" data-el="group-name"></p>
+        <div class="group-mine">
+          <p class="fine" data-el="group-name"></p>
+          <button type="button" class="btn-link" data-el="group-rename" hidden>Rename</button>
+        </div>
+        <form class="toolbar" data-el="rename-form" hidden>
+          <input class="search" data-el="rename-name" maxlength="40" placeholder="e.g. The Smiths" aria-label="Your group’s name" autocomplete="off" autocapitalize="words">
+          <button type="submit" class="btn-ghost" data-el="rename-save">Save</button>
+        </form>
         <div data-el="groups-admin" hidden>
           <span class="alerts-title">Groups</span>
           <p class="fine">Make a group for another couple. They get their own recipes, swipes and lists.</p>
@@ -287,6 +294,15 @@
       <button type="button" data-el="sheet-close" hidden>Close</button><!-- js/pages/settings.js (shared) expects two -->
     </section>
   </div>
+
+  <dialog class="ask" data-el="group-ask" aria-labelledby="group-ask-title">
+    <h2 id="group-ask-title" data-el="group-ask-title"></h2>
+    <p>This removes the group and everything in it: recipes, ratings, places and lists. Its PIN stops working. It can’t be undone.</p>
+    <div class="ask-buttons">
+      <button type="button" class="btn-ghost" data-el="group-ask-no" autofocus>Keep it</button>
+      <button type="button" class="btn-danger" data-el="group-ask-yes">Delete</button>
+    </div>
+  </dialog>
 
   <!-- A meal's day and servings, opened from "…" on This week -->
   <div class="sheet is-under" data-el="meal-sheet" hidden>

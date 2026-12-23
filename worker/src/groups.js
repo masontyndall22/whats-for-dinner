@@ -3,6 +3,8 @@
 //   POST /api/groups/list       {pin}         -> {groups}         group 1 only
 //   POST /api/groups            {pin, name}   -> {code, groups}   group 1 only; the new group's PIN, shown once
 //   POST /api/groups/:id/code   {pin}         -> {code, groups}   group 1 only; replaces a group's PIN
+//   DELETE /api/groups/:id      {pin}         -> {groups}         group 1 only; removes a group and everything in it
+//   POST /api/groups/:id/name   {pin, name}   -> {group}          any group, its own name only
 //   POST /api/push/test         {pin, endpoint}                   any group
 //
 // Group 1 is the owner's. Its PIN is the APP_PIN secret. Other groups' PINs are made here and only a hash is kept.
@@ -60,7 +62,7 @@ export const notifyGroup = (env, message, skipEndpoint) => notifyAll(env, messag
 
 export async function groupInfo(env) {
   const g = await env.DB.prepare('SELECT name FROM groups WHERE id = ?').bind(env.group).first();
-  return { id: env.group, name: g?.name || '', owner: env.group === OWNER };
+  return { id: env.group, name: g?.name || '', owner: env.group === OWNER, canEdit: true }; // canEdit: this Worker can rename and delete groups
 }
 
 export async function countImport(env) {
@@ -89,8 +91,34 @@ async function list(env) {
   return results;
 }
 
+// A group name that's filled in and that no other group has.
+async function freeName(env, raw, except) {
+  const name = norm(raw).slice(0, 40).trim();
+  if (!name) fail(400, 'Give the group a name first.');
+  if ((await list(env)).some((g) => g.id !== except && g.name.toLowerCase() === name.toLowerCase())) fail(409, `There’s already a group called “${name}”.`);
+  return name;
+}
+
+// Everything a group has, all at once or not at all. Copies other groups made of its recipes are theirs and stay.
+// A new table that holds a group's data needs a line here.
+async function removeGroup(env, id) {
+  if (id === OWNER) fail(400, 'Your own group can’t be deleted.');
+  if (!(await env.DB.prepare('SELECT id FROM groups WHERE id = ?').bind(id).first())) fail(404, 'That group no longer exists.');
+  const sql = (text) => env.DB.prepare(text).bind(id);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sends WHERE from_group = ? OR to_group = ?').bind(id, id),
+    ...['plan', 'votes', 'ratings', 'recipe_images'].map((t) => sql(`DELETE FROM ${t} WHERE ${MINE}`)),
+    sql('DELETE FROM tonight_votes WHERE place_id IN (SELECT id FROM places WHERE group_id = ?)'),
+    ...['recipes', 'places', 'tonight', 'rounds', 'grocery_checks', 'grocery_edits', 'grocery_extras'].map((t) => sql(`DELETE FROM ${t} WHERE group_id = ?`)),
+    env.DB.prepare('DELETE FROM settings WHERE name LIKE ?').bind(`${id}|%`),
+    sql('UPDATE push_subs SET group_id = 0 WHERE group_id = ?'), // no group yet: the phone keeps notifications for the next PIN it opens
+    sql('DELETE FROM groups WHERE id = ?'),
+  ]);
+}
+
 export async function groupsRoute(m, path, request, env) {
-  if (m !== 'POST' || !/^\/api\/(groups(\/|$)|push\/test$)/.test(path)) return null;
+  const gone = m === 'DELETE' && path.match(/^\/api\/groups\/(\d+)$/);
+  if (!gone && (m !== 'POST' || !/^\/api\/(groups(\/|$)|push\/test$)/.test(path))) return null;
   const body = await readBody(request);
   env = await enter(request, body, env);
 
@@ -101,13 +129,24 @@ export async function groupsRoute(m, path, request, env) {
     return json({ ok: true });
   }
 
+  const rename = path.match(/^\/api\/groups\/(\d+)\/name$/);
+  if (rename) {
+    // The id is the group on the phone's screen. It differs from the PIN's group if someone has just typed another PIN.
+    if (Number(rename[1]) !== env.group) fail(409, 'That PIN is for a different group. Tap Done first, then try again.');
+    const name = await freeName(env, body.name, env.group);
+    await env.DB.prepare('UPDATE groups SET name = ? WHERE id = ?').bind(name, env.group).run();
+    return json({ ok: true, group: await groupInfo(env) });
+  }
+
   if (env.group !== OWNER) fail(403, 'Only the app’s owners can manage groups.');
+  if (gone) {
+    await removeGroup(env, Number(gone[1]));
+    return json({ ok: true, groups: await list(env) });
+  }
   if (path === '/api/groups/list') return json({ ok: true, groups: await list(env) });
 
   if (path === '/api/groups') {
-    const name = norm(body.name).slice(0, 40);
-    if (!name) fail(400, 'Give the group a name first.');
-    if ((await list(env)).some((g) => g.name.toLowerCase() === name.toLowerCase())) fail(409, `There’s already a group called “${name}”.`);
+    const name = await freeName(env, body.name);
     const code = newCode();
     await env.DB.prepare('INSERT INTO groups (name, code_hash, created_at) VALUES (?, ?, ?)').bind(name, await hash(code), now()).run();
     return json({ ok: true, code, groups: await list(env) }, 201);
