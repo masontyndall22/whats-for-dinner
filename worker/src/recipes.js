@@ -5,6 +5,7 @@
 //   PUT    /api/recipes/:id         edit   same body
 //   DELETE /api/recipes/:id         delete {pin}
 //   POST   /api/recipes/:id/checked  {pin}   looked over after being shared from a phone (share.js); saving an edit does this too
+//   POST   /api/recipes/:id/deck    {pin, exclude}   true = leave it out of the swipe deck. Not an edit: groups with a copy aren't affected
 //   POST   /api/recipes/:id/rating  {pin, stars, cleanup, addedBy}   stars 1-5, cleanup 1-3, null = not rated
 //
 // tags: left out = keep what's there.
@@ -45,6 +46,14 @@ export async function recipesRoute(m, path, request, env, ctx) {
     const body = await readBody(request);
     env = await enter(request, body, env);
     await env.DB.prepare('UPDATE recipes SET needs_check = 0 WHERE id = ? AND group_id = ?').bind(Number(checked[1]), env.group).run();
+    return json({ ok: true, ...(await snapshot(env, body.addedBy)) });
+  }
+
+  const deck = path.match(/^\/api\/recipes\/(\d+)\/deck$/);
+  if (deck && m === 'POST') {
+    const body = await readBody(request);
+    env = await enter(request, body, env);
+    await env.DB.prepare('UPDATE recipes SET no_swipe = ? WHERE id = ? AND group_id = ?').bind(body.exclude ? 1 : 0, Number(deck[1]), env.group).run();
     return json({ ok: true, ...(await snapshot(env, body.addedBy)) });
   }
 

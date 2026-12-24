@@ -119,11 +119,11 @@ export async function settleWeek(env) {
 // What the rules in js/match.js need to know about each recipe.
 export async function recipesForRules(env) {
   const [recipes, ratings] = (await env.DB.batch([
-    env.DB.prepare('SELECT id, carry, seen, passes, last_week, back_week FROM recipes WHERE group_id = ? ORDER BY id').bind(env.group),
+    env.DB.prepare('SELECT id, no_swipe, carry, seen, passes, last_week, back_week FROM recipes WHERE group_id = ? ORDER BY id').bind(env.group),
     env.DB.prepare(`SELECT recipe_id, stars FROM ratings WHERE ${MINE}`).bind(env.group),
   ])).map((r) => r.results);
   return recipes.map((r) => ({
-    id: r.id, carry: r.carry, seen: r.seen, passes: r.passes, lastWeek: r.last_week, backWeek: r.back_week, ratings: ratings.filter((x) => x.recipe_id === r.id),
+    id: r.id, noSwipe: Boolean(r.no_swipe), carry: r.carry, seen: r.seen, passes: r.passes, lastWeek: r.last_week, backWeek: r.back_week, ratings: ratings.filter((x) => x.recipe_id === r.id),
   }));
 }
 

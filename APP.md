@@ -12,7 +12,7 @@
 | Entity | Fields | Rules |
 |--------|--------|-------|
 | groups | name, PIN (hash only) | group 1 is the owner's and uses the `APP_PIN` secret; only group 1 can make or delete groups; each group can rename itself |
-| recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, image, addedBy | title unique; ingredients kept exactly as written; `needsCheck` = shared from a phone, not looked over yet |
+| recipes | title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, noSwipe, image, addedBy | title unique; ingredients kept exactly as written; `needsCheck` = shared from a phone, not looked over yet; `noSwipe` = excluded from the swipe deck |
 | plan | recipeId, day (0 = Sunday, null = any), servings | one running week; a recipe is on it once |
 | votes | recipeId, voter (name), vote 0/1/2 | this week only; never sent to the other phone. `seen` = that person has been shown the match |
 | ratings | recipeId, rater (name), stars 1-5, cleanup 1-3 | one per person per recipe, kept for good; the app shows averages |
@@ -124,6 +124,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - Start a new week opens a rating screen, then clears votes. That week's dinners sit out of the next week's deck.
 - "Show more" deals 20 more to both. The app fills the deck in this order: last week's backups, then up to 12 recipes you haven't both swiped (oldest first), then the rest by stars and time since you had it.
 - Both pass on a recipe 3 weeks running: it sits out 4 weeks. Averaging 2 stars or less: out of the deck, still in Recipes.
+- **Exclude from the swipe deck** is a checkbox at the bottom of a recipe's page, saved at once for the whole group. Excluded recipes are hidden on the pick page unless searched for, but can still be picked, or added to the week by hand. Excluding one mid-week takes it out of the current deck, unless someone has picked or swiped it. Copies shared with other groups start out included. Hidden until the Worker sends `noSwipe`, so the site can go live before the Worker does.
 - A recipe only one person liked gets no special place, because that would give the vote away.
 - Backups go back in the deck to swipe again. They don't join the new menu by themselves (decided 2026-12-19).
 - When everyone has finished the deck and the week has room, recipes only one person liked are shown to both, without saying who.
@@ -205,3 +206,4 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - 0006_tonight.sql: run it before deploying app v20.
 - 0007_sends.sql: run it before deploying app v22.
 - 0008_grocery_edits.sql: run it before deploying app v26.
+- 0009_no_swipe.sql: run it before deploying app v33.
