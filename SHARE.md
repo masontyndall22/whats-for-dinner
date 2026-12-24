@@ -46,7 +46,7 @@ Works with TikTok and Instagram captions, recipes shown in a video, cookbook pag
 ## Using them
 
 - **A website:** Share, then **Save to Dinner**.
-- **TikTok or Instagram:** open the full caption, take a screenshot, then share the screenshot to **Scan to Dinner**. Pick up to 4 in Photos for a long one.
+- **TikTok or Instagram:** open the full caption, take a screenshot, then share the screenshot to **Scan to Dinner**. Pick up to 8 in Photos for a long one.
 - The first time, iPhone asks to allow the connection. Choose **Always Allow**.
 - Reading a screenshot can take up to 40 seconds. A message then says what was saved, or why nothing was.
 - The recipe shows **Needs a check** until you tap **Looks right** or save an edit.

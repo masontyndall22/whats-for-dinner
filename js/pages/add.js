@@ -130,9 +130,9 @@ async function onImport(text) {
   } finally { btn.disabled = false; }
 }
 
-// Photos or screenshots of a written-down recipe (up to 4 pages).
+// Photos or screenshots of a written-down recipe (up to 8).
 async function onPhotos(files) {
-  msg('import-msg', 'Reading your photo…');
+  msg('import-msg', files.length > 1 ? `Reading your ${files.length} photos…` : 'Reading your photo…');
   try {
     const { draft, notice } = await importPhotos(files);
     setDraft(draft);

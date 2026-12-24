@@ -13,8 +13,9 @@ import { enter, countImport } from './groups.js';
 
 const MAX_PAGE = 4_000_000;
 const MAX_IMAGE = 12_000_000;
-export const MAX_PHOTOS = 4;
+export const MAX_PHOTOS = 8; // same number as in js/state.js
 const MAX_PHOTO_CHARS = 2_500_000; // one shrunk photo as a data URL
+const MAX_ALL_PHOTOS = 10_000_000; // all of them together, so a big share can't use up the Worker's memory
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; WhatsForDinner/1.0; personal recipe box)', 'Accept-Language': 'en-US,en;q=0.9' };
 
 export async function importRoute(m, path, request, env) {
@@ -53,6 +54,7 @@ export async function draftFromPhotos(env, images) {
   if (!images.length || images.length > MAX_PHOTOS || images.some((i) => typeof i !== 'string' || i.length > MAX_PHOTO_CHARS)) {
     fail(400, `Pick 1 to ${MAX_PHOTOS} photos of the recipe.`);
   }
+  if (images.reduce((n, i) => n + i.length, 0) > MAX_ALL_PHOTOS) fail(400, 'Those pictures are too large to read together. Try fewer at a time.');
   if (!env.ANTHROPIC_API_KEY) fail(422, 'Reading photos isn’t set up on the server yet. Type the recipe in, or paste its text.');
   await countImport(env);
   const ai = await readRecipePhotos(env, images);
