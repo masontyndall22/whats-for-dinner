@@ -264,12 +264,14 @@ export async function importRecipe(input) {
   return { draft: filled, notice: found && isLink ? 'Read from the caption. Check the amounts against the video.' : notice };
 }
 
-// files: 1 to 4 photos or screenshots of a recipe (handwritten or printed). Returns { draft, notice }.
+// files: 1 to 8 photos or screenshots of a recipe (handwritten or printed). Returns { draft, notice }.
+const MAX_PHOTOS = 8; // same number as in worker/src/import.js
 export async function importPhotos(files) {
   if (!files.length) throw new Error('Pick a photo of the recipe first.');
+  if (files.length > MAX_PHOTOS) throw new Error(`That’s ${files.length} photos. Pick up to ${MAX_PHOTOS} at a time.`); // never drop one quietly
   if (!live()) throw new Error(isDemo() ? 'Photos are off in the demo.' : 'Photos work once the server is set up.');
   const images = [];
-  for (const f of files.slice(0, 4)) images.push(await shrinkPhoto(f, 1600, 0.85)); // bigger than recipe photos so handwriting stays readable
+  for (const f of files) images.push(await shrinkPhoto(f, 1600, 0.85)); // bigger than recipe photos so handwriting stays readable
   const { draft, notice } = await call('POST', '/api/import/photo', { pin: requirePin(), images });
   return { draft, notice };
 }

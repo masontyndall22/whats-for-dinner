@@ -99,6 +99,7 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 3. `splitText()` on the phone for captions and pasted text.
 TikTok: since about October 2026 its official oEmbed address gives only a video player, with no caption, creator or cover photo, so the app turns TikTok and Instagram links away and says to use screenshots (`screenshotOnly()` in js/state.js, 2026-12-22). Add the link by hand. The old code is still in `import.js`.
 Instagram: its terms forbid automated reading and it offers no official caption, so nothing reads Instagram links. Use screenshots.
+Scan a photo takes up to 8 pictures of one recipe (`MAX_PHOTOS`, in both js/state.js and worker/src/import.js). They can overlap or be out of order. Too many gives a message; none is ever dropped quietly.
 The phone shrinks photos to about 100 KB and saves its own copy, because TikTok cover links expire.
 
 ## The recipe form (js/pages/add.js)
@@ -116,7 +117,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 ## Sharing from an iPhone (worker/src/share.js, setup in SHARE.md)
 
-- iPhones don't let web apps into the share menu, so two Apple Shortcuts post to `/api/share`: one for links, one for pictures (up to 4).
+- iPhones don't let web apps into the share menu, so two Apple Shortcuts post to `/api/share`: one for links, one for pictures (up to 8).
 - It uses the same importing code, saves at once with `needsCheck`, and notifies the whole group. The notification opens that recipe (`?view=ID#recipe`).
 - "Needs a check" goes away with "Looks right" or by saving an edit.
 - The reply is always one plain sentence with status 200, because the Shortcut shows it as is. Keep it that way.
