@@ -42,6 +42,18 @@
 - 30 wrong PINs an hour from one address locks that address out until the next hour. 40 imports a day per group.
 - One group sees another's recipe in one case only: a waiting row in `sends` addressed to it (next section).
 
+## Cooking (`#cook`, no tab; js/pages/cook.js)
+
+- **Start cooking** on a recipe fills the screen with its steps. It's the blue button once the recipe is on the week (or already being cooked, when it says "Back to step 3"); before that, "Add to this week" is. A recipe with no steps doesn't show it.
+- **Two layouts**, switched by the button next to ✕ and remembered on each phone: one step at a time (the default), or all steps with the current one lit. Any change here has to work in both.
+- No swiping between steps, on purpose: a messy hand could skip one.
+- **In this step** lists the ingredients whose names appear in the step, scaled to the servings on the recipe page (`usesFor()` in js/cook.js). It's word matching: it can miss one, and shows the full amount even when the step says "half". Steps like "toss everything" list nothing.
+- **Ingredients** opens the whole list under the step. Ticks are for this cook only.
+- **Timers** are offered for times found in a step (`timesIn()`); a range uses its shorter time. They ring until the screen is touched, for up to a minute, and only while the app is open on screen. An iPhone on silent may show "Time’s up" without the sound.
+- **The screen stays on** (js/awake.js) while cooking, and on any page while a timer counts. Home Screen apps need iOS 18.4. The words under the title say "Screen may lock" when the phone refuses, e.g. in Low Power Mode.
+- The step, ticks and timers live on this phone only (js/cook-state.js), survive closing the app, and are forgotten after 12 hours or on switching groups.
+- Finish shows the rating box. Done clears it all.
+
 ## Sharing between groups (worker/src/sends.js; not share.js, which is the iPhone share menu)
 
 - **Share** on a recipe opens a list of the other groups; pick one or more, or "Share with everyone". Every group can see every other group's name there, nothing else.
@@ -60,7 +72,7 @@
 
 Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's [fork] Dinner" wordmark), then the bell. + (add a recipe) is on Recipes only, so it isn’t mistaken for "add an item" on Groceries.
 
-- **Recipes:** search with a filters button beside it, the next dinner ("Next dinner, Monday"), then every recipe; + on a photo adds it to this week. The rows above the photos hide while searching or filtering. With no recipes there's an "Add a recipe" button. Opens two pages without tabs: `#recipe` (one recipe) and `#add` (import / add / edit).
+- **Recipes:** search with a filters button beside it, the next dinner ("Next dinner, Monday"), then every recipe; + on a photo adds it to this week. The rows above the photos hide while searching or filtering. With no recipes there's an "Add a recipe" button. Opens pages without tabs: `#recipe` (one recipe), `#cook` (cooking it) and `#add` (import / add / edit).
 - **This week:** the dinners picked. "…" on a meal opens a panel with its day, servings and "Take off this week". Dinners still needed are one line, "2 dinners to decide", with − and + (that is the `dinners` setting); once the week is full, "Add another dinner" adds one. Start a new week.
   - **Tonight card**, at the top, full width: the dinner set for today (tap the photo for the recipe), with "Order out instead"; "Nothing set for tonight"; or how ordering out is going, with "Cook after all". The dinner on the card is left out of the list below.
   - **Decide together**: shown under that line while the week is empty and nobody has started. Three short steps (pick, swipe, matches land here) and the one blue button. After that, one sentence by the button or invite says what happens next.
@@ -156,7 +168,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 ## Updates (js/update.js)
 
 - When a new version is out, the app reloads itself once the files are saved, so nobody has to close it twice. It looks each time the app is opened or comes back to the front.
-- It waits while someone is typing, swiping, on a recipe or in an open sheet, and for 3 quiet seconds after a tap.
+- It waits while someone is typing, swiping, on a recipe, cooking, with a timer counting, or in an open sheet, and for 3 quiet seconds after a tap.
 - It still depends on bumping `VERSION` in sw.js.
 
 ## Notifications
@@ -196,6 +208,8 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - 2026-12-21: sharing between groups sends a copy the other group chooses to add; nothing is shared live. Copies can be edited, and updates go by sharing again.
 
 - 2026-12-20: ordering out is a list of names, not recipes, and each person adds a few picks first.
+
+- 2026-12-24: the cooking view offers both layouts rather than one, with the switch on the page itself, not in Settings.
 
 ## Database migrations run
 
