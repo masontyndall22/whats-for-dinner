@@ -4,7 +4,6 @@ import { get, subscribe } from '../store.js';
 import { roundOf, sendPicks, superLeft, recipeById } from '../state.js';
 import { MAX_PICKS } from '../match.js';
 import { checkedPhoto, run, facts, lockedNote } from '../ui.js';
-import { offDeck } from '../tags.js';
 import { keyOf, plural } from '../format.js';
 import { go } from '../nav.js';
 import { showNameField } from './settings.js';
@@ -55,9 +54,9 @@ function render() {
   const q = keyOf(query);
   const open = recipes.filter((r) => !plan.some((p) => p.recipeId === r.id));
   const order = (r) => (r.carry ? 0 : r.seen ? 2 : 1); // last week's backups, then new ones
-  // Sides and desserts only show up when searched for, or once picked.
-  const shown = open.filter((r) => (q ? keyOf(`${r.title} ${r.ingredients.join(' ')} ${(r.tags || []).join(' ')}`).includes(q) : !offDeck(r) || picks.includes(r.id))).sort((a, b) => order(a) - order(b) || b.id - a.id);
-  list.append(...(shown.length ? shown.map(tile) : [h('li', { class: 'empty', text: q ? `No recipe has “${query.trim()}” in it.` : open.length ? 'Only sides and desserts are left. Search to find one.' : recipes.length ? 'Everything you have is already on the menu.' : 'Save a few recipes first.' })]));
+  // Excluded recipes only show up when searched for, or once picked.
+  const shown = open.filter((r) => (q ? keyOf(`${r.title} ${r.ingredients.join(' ')} ${(r.tags || []).join(' ')}`).includes(q) : !r.noSwipe || picks.includes(r.id))).sort((a, b) => order(a) - order(b) || b.id - a.id);
+  list.append(...(shown.length ? shown.map(tile) : [h('li', { class: 'empty', text: q ? `No recipe has “${query.trim()}” in it.` : open.length ? 'Everything left is excluded from the swipe deck. Search to find one.' : recipes.length ? 'Everything you have is already on the menu.' : 'Save a few recipes first.' })]));
 
   const n = picks.length;
   $('pick-go').textContent = invited ? (n ? `Add ${n} and start swiping` : 'Skip picking and swipe') : n ? `Invite with ${plural(n, 'pick')}` : 'Invite without picking';

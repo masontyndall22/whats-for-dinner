@@ -2,12 +2,8 @@
 import { keyOf, norm } from './format.js';
 
 // Always offered in the form. Anything else a group types is offered to them from then on.
-export const STARTERS = ['Blackstone', 'Crockpot', 'Air fryer', 'Instant Pot', 'Grill', 'Smoker', 'One pan', 'Side', 'Dessert', 'Not dinner'];
+export const STARTERS = ['Blackstone', 'Crockpot', 'Air fryer', 'Instant Pot', 'Grill', 'Smoker', 'One pan'];
 export const MAX_TAGS = 6; // per recipe; the Worker enforces it too
-
-// A recipe with one of these stays out of the swipe deck (js/match.js). The plurals are for tags typed by hand.
-const OFF_DECK = ['Side', 'Sides', 'Side dish', 'Side dishes', 'Dessert', 'Desserts', 'Not dinner'].map(keyOf);
-export const offDeck = (r) => (r.tags || []).some((t) => OFF_DECK.includes(keyOf(t)));
 
 export const hasTag = (r, tag) => (r.tags || []).some((t) => keyOf(t) === keyOf(tag));
 

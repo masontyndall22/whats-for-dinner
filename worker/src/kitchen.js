@@ -27,7 +27,7 @@ const list = (s) => { try { const a = JSON.parse(s); return Array.isArray(a) ? a
 
 const recipeToApi = (r, ratings, shared) => ({
   id: r.id, title: r.title, sourceUrl: r.source_url, servings: r.servings, minutes: r.minutes,
-  ingredients: list(r.ingredients), steps: list(r.steps), note: r.note, tags: list(r.tags), needsCheck: Boolean(r.needs_check),
+  ingredients: list(r.ingredients), steps: list(r.steps), note: r.note, tags: list(r.tags), needsCheck: Boolean(r.needs_check), noSwipe: Boolean(r.no_swipe),
   carry: Boolean(r.carry), seen: Boolean(r.seen), passes: r.passes, lastWeek: r.last_week, backWeek: r.back_week,
   ratings: ratings.filter((x) => x.recipe_id === r.id).map((x) => ({ who: x.rater, name: x.rater_name, stars: x.stars, cleanup: x.cleanup })),
   image: r.image_at ? `/api/recipes/${r.id}/image?v=${encodeURIComponent(r.image_at)}` : '',

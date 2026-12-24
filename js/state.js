@@ -1,7 +1,7 @@
 // APP FILE: recipes, this week's meals, swipes, and grocery ticks.
 // The only place app data changes. Pages read with get() and react with subscribe() from store.js.
 //
-// recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, image, addedBy, date,
+// recipes: { id, title, sourceUrl, servings, minutes, ingredients[], steps[], note, tags[], needsCheck, noSwipe, image, addedBy, date,
 //            from, sharedWith (see js/sends-state.js),
 //            ratings: [{ who, name, stars, cleanup }], carry, seen, lastWeek (see js/match.js) }
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
@@ -223,6 +223,10 @@ export async function saveRecipe(entry, id) {
 
 // A recipe shared from a phone has been looked over and is fine as it is.
 export const markChecked = (id) => write('POST', `/api/recipes/${id}/checked`, {}, ({ recipes }) => ({ recipes: recipes.map((r) => (r.id === id ? { ...r, needsCheck: false } : r)) }));
+
+// Leave a recipe out of the swipe deck, or put it back. A server that can't save this yet doesn't send noSwipe.
+export const canExclude = (r) => !live() || r.noSwipe !== undefined;
+export const setExcluded = (id, exclude) => write('POST', `/api/recipes/${id}/deck`, { exclude }, ({ recipes }) => ({ recipes: recipes.map((r) => (r.id === id ? { ...r, noSwipe: exclude } : r)) }));
 
 export const deleteRecipe = (id) => write('DELETE', `/api/recipes/${id}`, {}, ({ recipes, plan }) => ({
   recipes: recipes.filter((r) => r.id !== id), plan: plan.filter((p) => p.recipeId !== id),

@@ -1,7 +1,7 @@
 // APP FILE: one recipe, big enough to cook from.
 import { $, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
-import { recipeById, planned, addToWeek, removeFromWeek, startEdit, factorOf, markChecked } from '../state.js';
+import { recipeById, planned, addToWeek, removeFromWeek, startEdit, factorOf, markChecked, canExclude, setExcluded } from '../state.js';
 import { scaleLine, isHeading } from '../grocery.js';
 import { photo, run, offMessage, facts, rateBox, siteName } from '../ui.js';
 import { go } from '../nav.js';
@@ -73,6 +73,9 @@ function render() {
     h('div', { class: 'section-head' }, h('h2', { text: 'How was it?' })),
     rateBox(r),
     (r.ratings || []).length ? h('p', { class: 'fine', text: r.ratings.filter((x) => x.stars).map((x) => `${x.name}: ${x.stars}`).join(', ') }) : null,
+    canExclude(r) ? h('label', { class: 'deck-check' },
+      h('input', { type: 'checkbox', 'data-el': 'deck-check', checked: Boolean(r.noSwipe), onchange: async (e) => { await run(e.target, () => setExcluded(r.id, e.target.checked)); render(); $('deck-check')?.focus({ preventScroll: true }); } }),
+      h('span', {}, 'Exclude from the swipe deck', h('small', { text: 'For sides, desserts and the like. You can still add it to a week.' }))) : null,
     h('div', { class: 'dock' }, h('button', {
       type: 'button', class: meal ? 'btn-ghost' : 'btn-primary',
       onclick: (e) => run(e.currentTarget, () => (meal ? removeFromWeek(meal.id) : addToWeek(r.id)), meal ? offMessage : 'On this week’s menu'),
