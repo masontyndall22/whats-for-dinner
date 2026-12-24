@@ -3,6 +3,8 @@
 //
 //   vote: 0 = not this week, 1 = sounds good, 2 = super like
 //   A match is a yes (1 or 2) from two different people.
+import { offDeck } from './tags.js';
+
 export const SUPER_PER_WEEK = 1; // super likes each person gets
 export const MAX_PICKS = 10;      // recipes each person may pick before the deck is dealt
 export const DEFAULT_LIMIT = 4;  // dinners a week, until someone changes it
@@ -69,12 +71,13 @@ const PASS_WEEKS = 3;          // passed by both this many weeks running...
 const PASS_REST = 4;           // ...and it sits out this many weeks
 const LOW_STARS = 2;           // averaging this or less keeps a recipe out of the deck
 
-// recipes: [{ id, carry, seen, passes, lastWeek, backWeek, ratings }]. Every phone gets the same order.
+// recipes: [{ id, tags, carry, seen, passes, lastWeek, backWeek, ratings }]. Every phone gets the same order.
+// Sides, desserts and anything tagged Not dinner are left out (offDeck in js/tags.js).
 // 1. last week's backups  2. recipes not swiped by both yet, oldest first
 // 3. the rest: better rated and longer since you had it come first, with a little weekly shuffle
 export function deckOrder(recipes, week) {
   const stars = new Map(recipes.map((r) => [r.id, summary(r.ratings).stars]));
-  const ok = recipes.filter((r) => (r.backWeek || 0) <= week && !(stars.get(r.id) <= LOW_STARS && stars.get(r.id)));
+  const ok = recipes.filter((r) => !offDeck(r) && (r.backWeek || 0) <= week && !(stars.get(r.id) <= LOW_STARS && stars.get(r.id)));
   const shuffle = (id) => ((id * 7919 + week * 104729) % 1009) / 1009;
   const score = (r) => (stars.get(r.id) ?? 3.5) + Math.min(r.lastWeek ? week - r.lastWeek : 8, 8) * 0.2 + shuffle(r.id);
   const byId = (a, b) => a.id - b.id;
@@ -131,7 +134,9 @@ export function viewFor({ recipes, plan, votes, limit, me, week, round }) {
   const onMenu = new Set(plan.map((p) => p.recipeId));
   const exists = new Set(recipes.map((r) => r.id));
   const open = round?.status === 'open';
-  const deck = open ? round.deck.filter((id) => exists.has(id) && !onMenu.has(id)) : [];
+  // Tagged as a side or dessert after the deck was dealt: gone from it, unless someone picked it or already swiped it.
+  const off = new Set(recipes.filter((r) => offDeck(r) && !votes.some((v) => v.recipeId === r.id)).map((r) => r.id));
+  const deck = open ? round.deck.filter((id) => exists.has(id) && !onMenu.has(id) && !off.has(id)) : [];
   const voters = [...new Set(votes.map((v) => v.voter))];
   const done = (who) => deck.every((id) => votes.some((v) => v.recipeId === id && v.voter === who));
   const allDone = open && voters.length >= 2 && voters.every(done);

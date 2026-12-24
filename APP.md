@@ -73,7 +73,8 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 
 ## Tags (js/tags.js)
 
-- Optional, up to 6 per recipe. The form always offers the starters (Blackstone, Crockpot, Air fryer, Instant Pot, Grill, Smoker, One pan), plus any the group has typed. Change the starters in `STARTERS`.
+- Optional, up to 6 per recipe. The form always offers the starters (Blackstone, Crockpot, Air fryer, Instant Pot, Grill, Smoker, One pan, Side, Dessert, Not dinner), plus any the group has typed. Change the starters in `STARTERS`.
+- **Side, Dessert and Not dinner keep a recipe out of the swipe deck** (`offDeck()` in js/tags.js; the Worker uses it too). They're hidden on the pick page unless searched for, but can still be picked, or added to the week by hand. Tagging one mid-week takes it out of the current deck, unless someone has picked or swiped it.
 - The filters button on Recipes opens one row: Shared (from another group or shared with one), easy cleanup, then every tag in use. Search finds tags too. They show in the line of details on the recipe page and the swipe cards, not on the photos in the grids.
 
 ## Demo

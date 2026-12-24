@@ -4,7 +4,7 @@
 //  1. Bump VERSION on EVERY front-end change (any file in SHELL), or installed phones keep the old copy.
 //  2. Every file the app loads must be listed in SHELL, or the app breaks offline.
 //  3. A missing SHELL file makes install fail completely, so keep this list exact.
-const VERSION = 'whats-for-dinner-v32';
+const VERSION = 'whats-for-dinner-v33';
 const PHOTOS = 'whats-for-dinner-photos'; // recipe photos; kept when VERSION changes
 const APP_NAME = 'What’s For Dinner'; // default notification title
 const SHELL = [
