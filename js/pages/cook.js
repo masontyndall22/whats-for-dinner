@@ -66,13 +66,16 @@ function allSteps(o) {
   ]))];
 }
 
+// Past the last step, but something is still in the oven.
+const waitingOn = (r) => timers().filter((t) => t.recipeId === r.id && secondsLeft(t)).length;
+
 function finished({ r, steps }) {
+  const waiting = waitingOn(r);
   return [
-    h('div', { class: 'hero-wrap' }, photo(r, 'hero', true), h('div', { class: 'hero-text' }, h('h2', { text: 'Dinner’s ready' }))),
-    h('h2', { class: 'cook-how', text: 'How was it?' }),
-    rateBox(r),
+    h('div', { class: 'hero-wrap' }, photo(r, 'hero', true), h('div', { class: 'hero-text' }, h('h2', { text: waiting ? 'Almost ready' : 'Dinner’s ready' }))),
+    ...(waiting ? [h('p', { class: 'cook-wait', text: `That’s every step. Just waiting on the ${waiting > 1 ? 'timers' : 'timer'}.` })] : [h('h2', { class: 'cook-how', text: 'How was it?' }), rateBox(r)]),
     h('div', { class: 'cook-end' },
-      h('button', { type: 'button', class: 'btn-primary', onclick: () => { go('recipe'); finishCooking(r.id); } }, 'Done'),
+      waiting ? null : h('button', { type: 'button', class: 'btn-primary', onclick: () => { go('recipe'); finishCooking(r.id); } }, 'Done'),
       h('button', { type: 'button', class: 'btn-quiet', onclick: () => move(steps.length - 1) }, 'Back to the last step')),
   ];
 }
@@ -81,8 +84,9 @@ function finished({ r, steps }) {
 function otherTimers(o) {
   return timers().filter((t) => secondsLeft(t) && (t.recipeId !== o.r.id || t.step !== o.at)).map((t) => {
     const other = t.recipeId !== o.r.id && recipeById(t.recipeId);
+    const what = cookSteps((other || o.r).steps)[t.step]?.text || '';
     return h('button', { type: 'button', class: 'cook-other', onclick: () => { if (other) view(t.recipeId); move(t.step); } },
-      h('span', { text: other ? other.title : `Step ${t.step + 1} timer` }), h('strong', { 'data-timer': t.id, text: clock(secondsLeft(t)) }));
+      h('span', {}, h('b', { text: other ? `Step ${t.step + 1}, ${other.title}` : `Step ${t.step + 1}` }), h('small', { text: what })), h('strong', { 'data-timer': t.id, text: clock(secondsLeft(t)) }));
   });
 }
 
@@ -114,11 +118,13 @@ function render() {
   $('cook-title').textContent = r.title;
   $('cook-layout').textContent = all ? 'One step' : 'All steps';
   $('cook-layout').hidden = done;
-  $('cook-foot').hidden = done;
+  const others = otherTimers(o);
+  $('cook-foot').hidden = done && !others.length; // something may still be in the oven
+  $('cook-buttons').hidden = done;
   $('cook-prev').disabled = at === 0;
   $('cook-next').textContent = at === steps.length - 1 ? 'Finish' : 'Next';
   $('cook-up').textContent = all || !steps[at + 1] ? '' : `Next: ${steps[at + 1].text}`;
-  clear($('cook-timers')).append(...otherTimers(o));
+  clear($('cook-timers')).append(...others);
 
   // With few steps each piece of the bar can be tapped. More than that and they're too small to hit.
   clear($('cook-bar')).append(...steps.map((s, i) => {
@@ -126,7 +132,8 @@ function render() {
     return steps.length <= 8 ? h('button', { type: 'button', class: cls, 'aria-label': `Go to step ${i + 1}`, onclick: () => move(i) }) : h('i', { class: cls });
   }));
 
-  const key = `${r.id}:${at}:${all}`;
+  const waiting = done && waitingOn(r) > 0;
+  const key = `${r.id}:${at}:${all}:${waiting}`;
   const kept = key === shown ? body.scrollTop : 0;
   body.classList.toggle('is-done', done);
   clear(body).append(...(done ? finished(o) : all ? allSteps(o) : oneStep(o)));
@@ -134,7 +141,7 @@ function render() {
   else {
     const lit = body.querySelector('.cook-lit');
     body.scrollTop = lit ? lit.offsetTop - 64 : 0; // the step before stays in sight
-    $('cook-say').textContent = done ? 'Dinner’s ready' : `Step ${at + 1} of ${steps.length}. ${steps[at].text}`;
+    $('cook-say').textContent = done ? (waiting ? 'Almost ready' : 'Dinner’s ready') : `Step ${at + 1} of ${steps.length}. ${steps[at].text}`;
   }
   shown = key;
 }

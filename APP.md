@@ -53,7 +53,8 @@
 - **Time’s up** (js/pages/timer-alert.js) is one blue panel over whatever page is open: the step's own words, +1 min, +5 min and Done. Touching anywhere stops the chime (or it stops after a minute), but the panel stays until it's answered. Two timers take turns. It ignores taps for its first half second, so a tap meant for Next can't dismiss it. "Go to step 2" shows when you're somewhere else; Done leaves you where you are.
 - **The screen stays on** (js/awake.js) while cooking, and on any page while a timer counts or has just ended (10 minutes at most). Home Screen apps need iOS 18.4. The words under the title say "Screen may lock" when the phone refuses, e.g. in Low Power Mode.
 - The step, ticks and timers live on this phone only (js/cook-state.js), survive closing the app, and are forgotten after 12 hours or on switching groups.
-- Finish shows the rating box. Done clears it all.
+- A running timer never holds you on its step. Move on and it shows above the buttons, with its step's words; tap it to go back.
+- Finish says "Almost ready" while any of the recipe's timers are counting, then "Dinner’s ready" with the rating box. Done clears the step, ticks and timers.
 
 ## Sharing between groups (worker/src/sends.js; not share.js, which is the iPhone share menu)
 
