@@ -11,10 +11,11 @@ import { cookingOf, tickIngredient } from '../cook-state.js';
 const LEAST = 132; // px: three rows, even beside a very long step
 const TEXT = 104;  // px of the step that always stays in sight above the full list
 
-let mode = 'step'; // 'fold', 'step' or 'all'
+let mode = 'fold'; // 'fold', 'step' or 'all'. Each recipe starts folded, to keep the page calm.
 let uses = new Set();
 let built = '';    // which recipe and servings the rows are for
 let place = '';    // which step they were last laid out for
+let recipe = null; // whose card it is
 
 const list = () => $('card-list');
 const rows = () => [...list().children];
@@ -83,7 +84,11 @@ function settle(still) {
   pose(sizes()[at], at === 'all' || !uses.size ? 1 : 0);
   if (still) { void card.offsetHeight; card.classList.remove('is-still'); } // reading it makes the jump happen before motion is back on
   card.dataset.size = at;
+  // Folded, it's one quiet row: "Ingredients".
   $('card-step').hidden = !uses.size;
+  $('card-all').hidden = at === 'fold' && uses.size > 0;
+  $('card-step').textContent = at === 'fold' ? 'Ingredients' : 'For this step';
+  $('card-all').textContent = at === 'fold' ? 'Ingredients' : 'All ingredients';
   $('card-step').setAttribute('aria-pressed', String(at === 'step'));
   $('card-all').setAttribute('aria-pressed', String(at === 'all'));
   $('card-fold').setAttribute('aria-expanded', String(at !== 'fold'));
@@ -98,11 +103,12 @@ function size(to) { mode = to; settle(); }
 export function drawCard(o) {
   const card = $('cook-card');
   card.hidden = !o || !o.r.ingredients.length;
-  if (card.hidden) { place = ''; return; }
+  if (card.hidden) { place = ''; recipe = null; return; }
   const key = `${o.r.id}:${o.factor}:${o.c.servings}:${o.r.ingredients.join('\n')}`;
   const fresh = key !== built;
   if (fresh) { build(o); built = key; }
   const spot = `${o.r.id}:${o.at}`;
+  if (o.r.id !== recipe) { mode = 'fold'; recipe = o.r.id; }
   if (spot !== place && mode === 'all') mode = 'step';
   uses = new Set(usesFor(o.steps[o.at].text, o.r.ingredients));
   settle(fresh || !place);
@@ -113,7 +119,9 @@ export function drawCard(o) {
 
 function drag(top) {
   let from = null;
+  let dragged = false;
   top.addEventListener('pointerdown', (e) => {
+    dragged = false;
     if ((e.button ?? 0) !== 0) return;
     from = { y: e.clientY, last: e.clientY, t: e.timeStamp, speed: 0, height: list().offsetHeight, sizes: sizes(), moved: false };
   });
@@ -122,6 +130,7 @@ function drag(top) {
     if (!from.moved) {
       if (Math.abs(e.clientY - from.y) < 7) return;
       from.moved = true;
+      dragged = true;
       top.setPointerCapture(e.pointerId);
       $('cook-card').classList.add('is-still');
     }
@@ -148,9 +157,6 @@ function drag(top) {
   top.addEventListener('pointerup', end);
   top.addEventListener('pointercancel', end);
   // Letting go over a name must not also count as tapping it.
-  let dragged = false;
-  top.addEventListener('pointerdown', () => { dragged = false; }, true);
-  top.addEventListener('gotpointercapture', () => { dragged = true; });
   top.addEventListener('click', (e) => { if (dragged && e.detail) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
 }
 

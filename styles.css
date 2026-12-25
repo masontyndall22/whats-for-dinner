@@ -760,6 +760,7 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .card-top button { height: 56px; padding: 5px 0 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-2); font-size: 17px; font-weight: 600; white-space: nowrap; transition: color .2s ease-out, border-color .2s ease-out; }
 .card-top button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
 .cook-card[data-size="fold"] .card-top button { color: var(--ink); }
+.cook-card[data-size="fold"] .card-top button:not(.card-fold) { flex: 1; border-color: transparent; text-align: left; } /* the whole row opens it */
 .cook-card button:focus-visible { outline-color: var(--ink); outline-offset: -3px; }
 .card-top .card-fold { flex: none; width: 48px; margin: 0 -14px 0 auto; color: var(--ink); display: grid; place-items: center; }
 .card-fold svg { width: 24px; height: 24px; stroke-width: 2; transition: rotate .42s var(--ease); }
