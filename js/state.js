@@ -7,6 +7,7 @@
 // plan:    { id, recipeId, day, servings, via }   checks: [key]   extras: { id, title }
 // edits:   { key: amount, or null = left off } changes made by hand to the grocery list (see Groceries below)
 // places and tonight (ordering out) are loaded here too; what changes them is in js/tonight-state.js.
+// cooking (the step, ticks and timers on this phone) is in js/cook-state.js.
 // sent (recipes other groups have shared) is loaded here; what changes it is in js/sends-state.js.
 import { call, hasApi, fetchSnapshot } from './api.js';
 import { get, set, read, store, readJson, storeJson, requirePin, setPin } from './store.js';
@@ -94,11 +95,11 @@ function checkKitchen() {
     store('realPin', read('cachePin')); // for Leave demo
   }
   if (read('cachePin') != null) {
-    storeJson(CACHE, null); storeJson(PENDING, null); store('viewing', null);
+    storeJson(CACHE, null); storeJson(PENDING, null); store('viewing', null); storeJson('cooking', null);
     pending = {}; pendingVotes = {};
     for (const id of Object.keys(pendingPlaces)) delete pendingPlaces[id];
     for (const key of Object.keys(pendingEdits)) delete pendingEdits[key];
-    set({ group: null, recipes: [], plan: [], checks: [], extras: [], edits: null, places: [], tonight: null, sent: null, viewing: null, draft: null, loading: true });
+    set({ group: null, recipes: [], plan: [], checks: [], extras: [], edits: null, places: [], tonight: null, sent: null, viewing: null, cooking: null, draft: null, loading: true });
   }
   store('cachePin', pin || null);
 }

@@ -9,6 +9,8 @@ import { closeRecipe } from '../motion.js';
 import { canShare, behind, sendRecipe } from '../sends-state.js';
 import { sharedText } from '../sends.js';
 import { openShare } from './share.js';
+import { cookSteps } from '../cook.js';
+import { cookingOf, startCooking } from '../cook-state.js';
 
 let servings = null; // what the screen is scaled to; null = this week's number, or as written
 let shownId = null;
@@ -31,6 +33,20 @@ function sharing(r) {
   ];
 }
 
+// Start cooking is the blue button once the recipe is on the menu or already being cooked. Until then, adding it is.
+function dock(r, meal, cooking, now) {
+  const count = cookSteps(r.steps).length;
+  const cookFirst = count > 0 && Boolean(meal || cooking);
+  const plan = h('button', {
+    type: 'button', class: meal || cookFirst ? 'btn-ghost' : 'btn-primary',
+    onclick: (e) => run(e.currentTarget, () => (meal ? removeFromWeek(meal.id) : addToWeek(r.id)), meal ? offMessage : 'On this week’s menu'),
+  }, meal ? 'Take off this week' : 'Add to this week');
+  if (!count) return h('div', { class: 'dock' }, plan);
+  const cook = h('button', { type: 'button', class: cookFirst ? 'btn-primary' : 'btn-ghost', onclick: () => { startCooking(r.id, now); go('cook'); } },
+    !cooking ? 'Start cooking' : cooking.step < count ? `Back to step ${cooking.step + 1}` : 'Finish up');
+  return h('div', { class: 'dock' }, h('div', { class: 'button-row' }, cookFirst ? [plan, cook] : [cook, plan]));
+}
+
 function render() {
   const { viewing, route, loading } = get();
   if (route !== 'recipe') return;
@@ -38,7 +54,8 @@ function render() {
   if (!r) { if (!loading) go('recipes'); return; }
   if (shownId !== r.id) { shownId = r.id; servings = null; }
   const meal = planned(r.id);
-  const now = servings || meal?.servings || r.servings;
+  const cooking = cookingOf(r.id);
+  const now = servings || cooking?.servings || meal?.servings || r.servings;
   const factor = factorOf({ servings: now }, r);
   const step = (d) => { servings = Math.max(1, Math.min(100, now + d)); render(); };
 
@@ -76,10 +93,7 @@ function render() {
     canExclude(r) ? h('label', { class: 'deck-check' },
       h('input', { type: 'checkbox', 'data-el': 'deck-check', checked: Boolean(r.noSwipe), onchange: async (e) => { await run(e.target, () => setExcluded(r.id, e.target.checked)); render(); $('deck-check')?.focus({ preventScroll: true }); } }),
       h('span', {}, 'Exclude from the swipe deck', h('small', { text: 'For sides, desserts and the like. You can still add it to a week.' }))) : null,
-    h('div', { class: 'dock' }, h('button', {
-      type: 'button', class: meal ? 'btn-ghost' : 'btn-primary',
-      onclick: (e) => run(e.currentTarget, () => (meal ? removeFromWeek(meal.id) : addToWeek(r.id)), meal ? offMessage : 'On this week’s menu'),
-    }, meal ? 'Take off this week' : 'Add to this week')),
+    dock(r, meal, cooking, now),
   ].filter(Boolean));
 }
 

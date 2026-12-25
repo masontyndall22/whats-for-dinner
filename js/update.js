@@ -14,7 +14,8 @@ let lastTouch = 0;
 let reloading = false;
 
 function busy() {
-  return !SAFE.includes(get().route) || Date.now() - lastTouch < QUIET
+  return !SAFE.includes(get().route) || document.body.classList.contains('is-timing') // a cooking timer is counting
+    || Date.now() - lastTouch < QUIET
     || $$('.sheet, .match').some((x) => !x.hidden) || $$('dialog').some((d) => d.open)
     || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')
     || $$('input').some((i) => ['search', 'text'].includes(i.type) && i.value && i.closest('[data-page]:not([hidden])'));

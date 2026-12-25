@@ -81,6 +81,32 @@
       <article data-el="recipe-view" class="recipe-view"></article>
     </section>
 
+    <!-- COOK (opened with Start cooking on a recipe, fills the screen) -->
+    <section class="page" data-page="cook" data-el="cook-page" hidden>
+      <div class="cook-head" data-el="cook-head">
+        <div class="cook-name"><h1 data-el="cook-title"></h1><p class="sub" data-el="cook-awake"></p></div>
+        <button type="button" class="btn-ghost" data-el="cook-layout"></button>
+        <button type="button" class="round-btn" data-el="cook-close" aria-label="Back to the recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="cook-bar" data-el="cook-bar"></div>
+      <p class="sr-only" data-el="cook-say" aria-live="polite"></p>
+      <div class="cook-body" data-el="cook-body"></div>
+      <div class="cook-foot" data-el="cook-foot">
+        <p class="cook-up" data-el="cook-up"></p>
+        <div class="cook-timers" data-el="cook-timers"></div>
+        <div class="cook-buttons" data-el="cook-buttons">
+          <button type="button" class="btn-ghost" data-el="cook-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" class="btn-ghost" data-el="cook-open">Ingredients</button>
+          <button type="button" class="btn-primary" data-el="cook-next">Next</button>
+        </div>
+      </div>
+      <section class="cook-sheet" data-el="cook-sheet" role="dialog" aria-labelledby="cook-sheet-title" hidden>
+        <div class="sheet-head"><h2 id="cook-sheet-title" data-el="cook-sheet-title" tabindex="-1">Ingredients</h2><span class="sub" data-el="cook-serves"></span></div>
+        <ul class="cook-list" data-el="cook-list"></ul>
+        <button type="button" class="btn-primary" data-el="cook-sheet-close"></button>
+      </section>
+    </section>
+
     <!-- SENT: a recipe another group has shared -->
     <section class="page" data-page="sent" hidden>
       <button type="button" class="round-back" data-el="sent-back" aria-label="All recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -245,7 +271,7 @@
     </a>
   </nav>
   <!-- Pages without a tab of their own. js/nav.js reads its routes from data-tab links. -->
-  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a><a href="#pick" data-tab="pick"></a><a href="#tonight" data-tab="tonight"></a><a href="#places" data-tab="places"></a><a href="#sent" data-tab="sent"></a></nav>
+  <nav hidden><a href="#recipe" data-tab="recipe"></a><a href="#add" data-tab="add"></a><a href="#swipe" data-tab="swipe"></a><a href="#pick" data-tab="pick"></a><a href="#tonight" data-tab="tonight"></a><a href="#places" data-tab="places"></a><a href="#sent" data-tab="sent"></a><a href="#cook" data-tab="cook"></a></nav>
 
   <div class="sheet" data-el="sheet" hidden>
     <div class="sheet-backdrop" data-el="sheet-close-bg"></div>
@@ -404,6 +430,24 @@
   </dialog>
 
   <div class="match" data-el="match" role="dialog" aria-modal="true" aria-labelledby="match-title" hidden></div>
+
+  <!-- TIME'S UP: over any page, stays until it's answered -->
+  <section class="timer-alert" data-el="timer-alert" role="alertdialog" aria-labelledby="timer-title" aria-describedby="timer-where timer-text" hidden>
+    <div class="timer-head">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></svg>
+      <h2 id="timer-title" data-el="timer-title" tabindex="-1">Time’s up</h2>
+      <span data-el="timer-ago"></span>
+    </div>
+    <p class="timer-where" id="timer-where" data-el="timer-where"></p>
+    <p class="timer-text" id="timer-text" data-el="timer-text"></p>
+    <div class="timer-buttons">
+      <button type="button" data-el="timer-one">+1 min</button>
+      <button type="button" data-el="timer-five">+5 min</button>
+      <button type="button" class="is-main" data-el="timer-done">Done</button>
+    </div>
+    <button type="button" class="timer-go" data-el="timer-go"></button>
+    <p class="timer-more" data-el="timer-more"></p>
+  </section>
 
   <div class="toast" data-el="toast" role="status" hidden></div>
 

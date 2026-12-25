@@ -7,6 +7,8 @@ import { initUpdate } from './update.js';
 import { load, photoUrl, isDemo, leaveDemo } from './state.js';
 import { initRecipes } from './pages/recipes.js';
 import { initRecipe } from './pages/recipe.js';
+import { initCook } from './pages/cook.js';
+import { initTimerAlert } from './pages/timer-alert.js';
 import { initShare } from './pages/share.js';
 import { initSent } from './pages/sent.js';
 import { initAdd } from './pages/add.js';
@@ -69,6 +71,8 @@ $('demo-leave').addEventListener('click', () => leaveDemo().then(showDemo));
 
 initRecipes();
 initRecipe();
+initCook();
+initTimerAlert();
 initShare();
 initSent();
 initAdd(photoUrl);
