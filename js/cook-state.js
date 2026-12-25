@@ -26,6 +26,11 @@ const change = (id, patch) => save({ recipes: { ...now().recipes, [id]: { step: 
 
 export const cookingOf = (id) => now().recipes[id] || null;
 export const timers = () => now().timers;
+// Opening step 1 and leaving again isn't cooking: it counts from step 2, the first tick or the first timer.
+export function underWay(id) {
+  const c = cookingOf(id);
+  return c && (c.step > 0 || c.ticked.length || timers().some((t) => t.recipeId === id)) ? c : null;
+}
 
 export const startCooking = (id, servings) => change(id, { servings });
 export const goToStep = (id, step) => change(id, { step });

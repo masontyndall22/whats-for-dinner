@@ -10,7 +10,7 @@ import { canShare, behind, sendRecipe } from '../sends-state.js';
 import { sharedText } from '../sends.js';
 import { openShare } from './share.js';
 import { cookSteps } from '../cook.js';
-import { cookingOf, startCooking } from '../cook-state.js';
+import { underWay, startCooking, finishCooking } from '../cook-state.js';
 
 let servings = null; // what the screen is scaled to; null = this week's number, or as written
 let shownId = null;
@@ -47,6 +47,14 @@ function dock(r, meal, cooking, now) {
   return h('div', { class: 'dock' }, h('div', { class: 'button-row' }, cookFirst ? [plan, cook] : [cook, plan]));
 }
 
+// A way out for a recipe left half cooked.
+function onTheGo(r, cooking) {
+  const count = cookSteps(r.steps).length;
+  return h('div', { class: 'on-the-go' },
+    h('p', { text: cooking.step < count ? `You’re on step ${cooking.step + 1} of ${count}.` : 'You’ve done every step.' }),
+    h('button', { type: 'button', class: 'btn-link', onclick: () => finishCooking(r.id) }, 'Stop cooking'));
+}
+
 function render() {
   const { viewing, route, loading } = get();
   if (route !== 'recipe') return;
@@ -54,7 +62,7 @@ function render() {
   if (!r) { if (!loading) go('recipes'); return; }
   if (shownId !== r.id) { shownId = r.id; servings = null; }
   const meal = planned(r.id);
-  const cooking = cookingOf(r.id);
+  const cooking = underWay(r.id);
   const now = servings || cooking?.servings || meal?.servings || r.servings;
   const factor = factorOf({ servings: now }, r);
   const step = (d) => { servings = Math.max(1, Math.min(100, now + d)); render(); };
@@ -72,6 +80,7 @@ function render() {
     h('div', { class: 'round-right' },
       canShare() && !r.needsCheck ? round('Share', 'M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1', () => openShare(r.id)) : null,
       round('Edit', 'M5 19l1-4L16.5 4.5l3 3L9 18zM14 7l3 3', () => { startEdit(r.id); go('add'); })),
+    cooking ? onTheGo(r, cooking) : null,
     ...sharing(r),
     r.needsCheck ? h('div', { class: 'alert-banner check-banner' },
       h('p', { text: r.ingredients.length ? 'Saved from the share menu. Check the amounts before you cook it.' : 'Saved from the share menu without a recipe. Add the ingredients.' }),
@@ -99,5 +108,5 @@ function render() {
 
 export function initRecipe() {
   $('recipe-back').addEventListener('click', () => closeRecipe());
-  subscribe((s, patch) => { if (['viewing', 'recipes', 'plan', 'route', 'loading'].some((k) => k in patch)) render(); });
+  subscribe((s, patch) => { if (['viewing', 'recipes', 'plan', 'route', 'loading', 'cooking'].some((k) => k in patch)) render(); });
 }

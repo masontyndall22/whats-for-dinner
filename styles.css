@@ -215,6 +215,9 @@ button:disabled { opacity: .5; cursor: wait; }
 /* One recipe */
 .recipe-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; margin: 4px 0 8px; }
 .recipe-meta .sub { margin: 0; }
+.on-the-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.on-the-go p { margin: 0; }
+.on-the-go button { flex: none; min-height: 44px; }
 .shared-line { margin: 0 0 8px; color: var(--muted); font-size: 15px; }
 .check-banner { margin: 14px 0 6px; }
 .note { background: var(--bg-2); border-radius: 12px; padding: 12px 14px; margin: 6px 0 0; }
