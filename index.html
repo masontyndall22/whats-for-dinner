@@ -84,27 +84,26 @@
     <!-- COOK (opened with Start cooking on a recipe, fills the screen) -->
     <section class="page" data-page="cook" data-el="cook-page" hidden>
       <div class="cook-head" data-el="cook-head">
-        <div class="cook-name"><h1 data-el="cook-title"></h1><p class="sub" data-el="cook-awake"></p></div>
-        <button type="button" class="btn-ghost" data-el="cook-layout"></button>
-        <button type="button" class="round-btn" data-el="cook-open" aria-label="Ingredients"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5.5v16h13V5H15M9 3h6v4H9zM9 12h6M9 16h4"/></svg></button>
         <button type="button" class="round-btn" data-el="cook-close" aria-label="Back to the recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="cook-name"><h1 data-el="cook-title"></h1><p class="sub" data-el="cook-awake" hidden>Screen may lock</p></div>
+        <button type="button" class="round-btn" data-el="cook-layout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button>
       </div>
       <div class="cook-bar" data-el="cook-bar"></div>
       <div class="cook-timers" data-el="cook-timers"></div>
       <p class="sr-only" data-el="cook-say" aria-live="polite"></p>
       <div class="cook-body" data-el="cook-body"></div>
-      <div class="cook-foot" data-el="cook-foot">
-        <p class="cook-up" data-el="cook-up"></p>
-        <div class="cook-buttons">
-          <button type="button" class="btn-ghost" data-el="cook-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <button type="button" class="btn-primary" data-el="cook-next">Next</button>
+      <section class="cook-card" data-el="cook-card" aria-label="Ingredients" hidden>
+        <div class="card-top" data-el="card-top">
+          <button type="button" data-el="card-step">For this step</button>
+          <button type="button" data-el="card-all">All ingredients</button>
+          <button type="button" class="card-fold" data-el="card-fold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
         </div>
-      </div>
-      <section class="cook-sheet" data-el="cook-sheet" role="dialog" aria-labelledby="cook-sheet-title" hidden>
-        <div class="sheet-head"><h2 id="cook-sheet-title" data-el="cook-sheet-title" tabindex="-1">Ingredients</h2><span class="sub" data-el="cook-serves"></span></div>
-        <ul class="cook-list" data-el="cook-list"></ul>
-        <button type="button" class="btn-primary" data-el="cook-sheet-close"></button>
+        <ul class="card-list" data-el="card-list"></ul>
       </section>
+      <div class="cook-foot" data-el="cook-foot">
+        <button type="button" class="btn-ghost" data-el="cook-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="btn-primary" data-el="cook-next">Next</button>
+      </div>
       <section class="cook-sheet" data-el="time-sheet" role="dialog" aria-labelledby="time-title" hidden>
         <div class="sheet-head"><h2 id="time-title" data-el="time-title" tabindex="-1">Set a timer</h2><button type="button" class="btn-quiet" data-el="time-test">Test sound</button></div>
         <div class="time-wheels" data-el="time-wheels"></div>
