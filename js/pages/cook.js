@@ -7,13 +7,12 @@ import { recipeById, view, factorOf } from '../state.js';
 import { scaleLine, isHeading } from '../grocery.js';
 import { cookSteps, timesIn, timeName, clock, usesFor, splitAmount } from '../cook.js';
 import { cookingOf, timers, goToStep, tickIngredient, finishCooking, setCookLayout, startTimer, stopTimer, addMinutes, secondsLeft } from '../cook-state.js';
-import { initAwake, unlockSound } from '../awake.js';
+import { initAwake, unlockSound, testSound } from '../awake.js';
 import { photo, rateBox } from '../ui.js';
 import { calm } from '../motion.js';
 import { go } from '../nav.js';
 
-let setting = '';  // the step whose "Set a timer" is open
-let minutes = 10;  // the last time picked there
+let timing = 0; // the step the open "Set a timer" panel is for
 let shown = ''; // which step is on screen, so a redraw of the same one keeps its scroll position
 
 // Everything the page needs about the open recipe, or null if it isn't being cooked.
@@ -33,41 +32,18 @@ function amountRow(line, factor) {
   return [amount ? h('b', { text: amount }) : null, h('span', { text: name })];
 }
 
-// A step that gives no time ("bake until golden") lets you pick one.
-function ownTime(r, i) {
-  const key = `${r.id}:${i}`;
-  if (setting !== key) return h('div', { class: 'cook-own' }, h('button', { type: 'button', class: 'btn-quiet', onclick: () => { setting = key; render(); $$('.cook-set button:last-child', $('cook-body'))[0]?.focus({ preventScroll: true }); } }, timerIcon(), 'Set a timer'));
-  const label = h('strong', { 'aria-live': 'polite' });
-  const less = h('button', { type: 'button', class: 'btn-ghost', 'aria-label': 'Less time', onclick: () => pick(-1) }, '−');
-  const more = h('button', { type: 'button', class: 'btn-ghost', 'aria-label': 'More time', onclick: () => pick(1) }, '+');
-  // Single minutes up to 10, then fives to an hour, then quarter hours.
-  const pick = (way) => {
-    const size = (m) => (m < 10 ? 1 : m < 60 ? 5 : 15);
-    minutes = Math.min(720, Math.max(1, minutes + way * size(way < 0 ? minutes - 1 : minutes)));
-    draw();
-  };
-  const draw = () => { label.textContent = timeName(minutes * 60); less.disabled = minutes === 1; more.disabled = minutes === 720; };
-  draw();
-  return h('div', { class: 'cook-set' }, less, label, more,
-    h('button', { type: 'button', class: 'btn-ghost', onclick: () => { setting = ''; unlockSound(); startTimer(r.id, i, minutes * 60); } }, 'Start'));
-}
-
-// What a step needs: its ingredients, and a timer for each time it mentions.
+// What a step needs: its ingredients, one tap for each time it mentions, and any other time you like.
 function stepExtras({ r, factor }, step, i) {
   const uses = usesFor(step.text, r.ingredients);
   const running = timers().filter((t) => t.recipeId === r.id && t.step === i && secondsLeft(t));
-  const times = timesIn(step.text).filter((secs) => !running.some((t) => t.secs === secs));
+  const times = timesIn(step.text);
+  const offer = times.filter((secs) => !running.some((t) => t.secs === secs));
   return [
     uses.length ? h('div', { class: 'cook-uses' }, h('p', { class: 'sub', text: 'In this step' }),
       h('ul', {}, uses.map((k) => h('li', {}, amountRow(r.ingredients[k], factor))))) : null,
-    ...running.map((t) => h('div', { class: 'cook-timer' },
-      h('strong', { 'data-timer': t.id, role: 'timer', text: clock(secondsLeft(t)) }),
-      h('button', { type: 'button', class: 'btn-ghost', onclick: () => addMinutes(t.id, 1) }, '+1 min'),
-      h('button', { type: 'button', class: 'btn-ghost', onclick: () => stopTimer(t.id) }, 'Stop'))),
-    times.length ? h('div', { class: 'cook-times' }, times.map((secs) => h('button', {
-      type: 'button', class: 'btn-ghost', onclick: () => { unlockSound(); startTimer(r.id, i, secs); },
-    }, timerIcon(), `Start ${timeName(secs)} timer`))) : null,
-    !running.length && !timesIn(step.text).length ? ownTime(r, i) : null,
+    h('div', { class: `cook-times${offer.length ? '' : ' is-extra'}` },
+      offer.map((secs) => h('button', { type: 'button', class: 'btn-ghost', onclick: () => { unlockSound(); startTimer(r.id, i, secs); } }, timerIcon(), `Start ${timeName(secs)}`)),
+      h('button', { type: 'button', class: 'btn-ghost', onclick: (e) => openTime(e, i, times[0]) }, offer.length ? null : timerIcon(), offer.length ? 'Other time' : running.length ? 'Add a timer' : 'Set a timer')),
   ].filter(Boolean);
 }
 
@@ -103,13 +79,19 @@ function finished({ r, steps }) {
   ];
 }
 
-// Timers for other steps, or for another recipe on the go, stay in sight above the buttons.
-function otherTimers(o) {
-  return timers().filter((t) => secondsLeft(t) && (t.recipeId !== o.r.id || t.step !== o.at)).map((t) => {
+// Every running timer, soonest first, right under the step bar. This step's has its own buttons; the others take you to their step.
+function timerRows(o) {
+  return timers().filter(secondsLeft).sort((a, b) => a.ends - b.ends).map((t) => {
     const other = t.recipeId !== o.r.id && recipeById(t.recipeId);
+    const left = h('strong', { 'data-timer': t.id, role: 'timer', text: clock(secondsLeft(t)) });
+    if (!other && t.step === o.at) {
+      return h('div', { class: 'cook-row is-here' }, timerIcon(), left,
+        h('button', { type: 'button', onclick: () => addMinutes(t.id, 1) }, '+1 min'),
+        h('button', { type: 'button', onclick: () => stopTimer(t.id) }, 'Stop'));
+    }
     const what = cookSteps((other || o.r).steps)[t.step]?.text || '';
-    return h('button', { type: 'button', class: 'cook-other', onclick: () => { if (other) view(t.recipeId); move(t.step); } },
-      h('span', {}, h('b', { text: other ? `Step ${t.step + 1}, ${other.title}` : `Step ${t.step + 1}` }), h('small', { text: what })), h('strong', { 'data-timer': t.id, text: clock(secondsLeft(t)) }));
+    return h('button', { type: 'button', class: 'cook-row', onclick: () => { if (other) view(t.recipeId); move(t.step); } },
+      h('span', {}, h('b', { text: `Step ${t.step + 1}` }), ` ${other ? other.title : what}`), left);
   });
 }
 
@@ -135,7 +117,7 @@ function hintMore() {
   const body = $('cook-body');
   const hint = body.querySelector('.cook-more');
   if (!hint) return;
-  const parts = $$('.cook-text, .cook-uses li, .cook-timer, .cook-times, .cook-set', body);
+  const parts = $$('.cook-text, .cook-uses li, .cook-times:not(.is-extra)', body);
   const end = parts.length ? Math.max(...parts.map((x) => x.getBoundingClientRect().bottom)) : 0;
   hint.hidden = end <= body.getBoundingClientRect().bottom + 2;
 }
@@ -156,13 +138,11 @@ function render() {
   $('cook-title').textContent = r.title;
   $('cook-layout').textContent = all ? 'One step' : 'All steps';
   $('cook-layout').hidden = done;
-  const others = otherTimers(o);
-  $('cook-foot').hidden = done && !others.length; // something may still be in the oven
-  $('cook-buttons').hidden = done;
+  $('cook-foot').hidden = done;
   $('cook-prev').disabled = at === 0;
   $('cook-next').textContent = at === steps.length - 1 ? 'Finish' : 'Next';
   $('cook-up').textContent = all || !steps[at + 1] ? '' : `Next: ${steps[at + 1].text}`;
-  clear($('cook-timers')).append(...others);
+  clear($('cook-timers')).append(...timerRows(o));
 
   // With few steps each piece of the bar can be tapped. More than that and they're too small to hit.
   clear($('cook-bar')).append(...steps.map((s, i) => {
@@ -187,14 +167,13 @@ function render() {
 
 function move(step) {
   closeSheet();
-  setting = '';
   const { viewing } = get();
   goToStep(viewing, Math.max(0, step));
 }
 
 // ---------- Ingredients ----------
 
-const behind = () => [$('cook-head'), $('cook-bar'), $('cook-body'), $('cook-foot')];
+const behind = () => [$('cook-head'), $('cook-bar'), $('cook-timers'), $('cook-body'), $('cook-foot')];
 
 function openSheet(e) {
   e.stopPropagation(); // or the page would close it again
@@ -212,10 +191,58 @@ function openSheet(e) {
 }
 
 function closeSheet() {
-  if ($('cook-sheet').hidden) return;
-  $('cook-sheet').hidden = true;
+  const sheet = [$('cook-sheet'), $('time-sheet')].find((x) => !x.hidden);
+  if (!sheet) return;
+  sheet.hidden = true;
   behind().forEach((x) => { x.inert = false; });
   $('cook-open').focus({ preventScroll: true });
+}
+
+// ---------- Any time ----------
+// Three wheels, like the iPhone's own timer: flick them, tap a number, or use the arrow keys.
+
+const ROW = 44; // px, as in styles.css
+const WHEELS = [['hr', 12, 3600], ['min', 59, 60], ['sec', 59, 1]]; // label, highest, seconds in one
+const wheels = () => $$('.wheel', $('time-wheels'));
+const wheelValue = (w) => Math.max(0, Math.min(w.children.length - 1, Math.round(w.scrollTop / ROW)));
+const picked = () => wheels().reduce((sum, w, i) => sum + wheelValue(w) * WHEELS[i][2], 0);
+
+function turn(w, value, smooth) { w.scrollTo({ top: value * ROW, behavior: smooth && !calm() ? 'smooth' : 'auto' }); }
+function turnAll(secs, smooth) { [Math.floor(secs / 3600), Math.floor(secs / 60) % 60, secs % 60].forEach((v, i) => turn(wheels()[i], v, smooth)); }
+
+function drawTime() {
+  wheels().forEach((w) => {
+    const v = wheelValue(w);
+    if (w.getAttribute('aria-valuenow') === String(v)) return;
+    w.setAttribute('aria-valuenow', v);
+    [...w.children].forEach((x, k) => x.classList.toggle('is-on', k === v));
+  });
+  $('time-start').disabled = !picked();
+}
+
+function buildTime() {
+  $('time-wheels').append(...WHEELS.flatMap(([unit, max]) => {
+    const w = h('div', { class: 'wheel', role: 'spinbutton', tabindex: '0', 'aria-label': { hr: 'Hours', min: 'Minutes', sec: 'Seconds' }[unit], 'aria-valuemin': '0', 'aria-valuemax': String(max) },
+      Array.from({ length: max + 1 }, (_, v) => h('div', { text: v, onclick: () => turn(w, v, true) })));
+    w.addEventListener('scroll', drawTime, { passive: true });
+    w.addEventListener('keydown', (e) => {
+      const step = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+      if (step) { e.preventDefault(); turn(w, Math.max(0, Math.min(max, wheelValue(w) + step))); }
+    });
+    return [w, h('span', { text: unit, 'aria-hidden': 'true' })];
+  }));
+  $('time-quick').append(...[1, 5, 10, 20, 30].map((m) => h('button', { type: 'button', class: 'btn-ghost', onclick: () => turnAll(m * 60, true) }, `${m} min`)));
+}
+
+// Opens at the recipe's own time, if the step gives one.
+function openTime(e, step, secs = 600) {
+  e.stopPropagation();
+  timing = step;
+  behind().forEach((x) => { x.inert = true; });
+  $('time-sheet').hidden = false;
+  turnAll(secs);
+  drawTime();
+  $('time-title').focus({ preventScroll: true });
 }
 
 export function initCook() {
@@ -227,7 +254,16 @@ export function initCook() {
   $('cook-body').addEventListener('scroll', hintMore, { passive: true });
   addEventListener('resize', hintMore);
   $('cook-sheet-close').addEventListener('click', closeSheet);
-  $('cook-page').addEventListener('click', (e) => { if (!$('cook-sheet').contains(e.target)) closeSheet(); }); // tapping the step above it
+  buildTime();
+  $('time-cancel').addEventListener('click', closeSheet);
+  $('time-test').addEventListener('click', testSound);
+  $('time-start').addEventListener('click', () => {
+    const secs = picked();
+    unlockSound();
+    closeSheet();
+    if (secs) startTimer(get().viewing, timing, secs);
+  });
+  $('cook-page').addEventListener('click', (e) => { if (!e.target.closest('.cook-sheet')) closeSheet(); }); // tapping the step above it
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
   initAwake((on) => { $('cook-awake').textContent = on ? 'Screen stays on' : 'Screen may lock'; });
 
