@@ -133,6 +133,7 @@ function drag(top) {
       dragged = true;
       top.setPointerCapture(e.pointerId);
       $('cook-card').classList.add('is-still');
+      if (now() === 'fold') $('cook-card').dataset.size = 'step'; // light as soon as it lifts
     }
     const { fold, step, all } = from.sizes;
     from.speed = (from.last - e.clientY) / Math.max(1, e.timeStamp - from.t); // up is more

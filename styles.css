@@ -687,7 +687,9 @@ body[data-route="cook"] :is(.topbar, .tabbar) { display: none; }
 body[data-route="cook"] .toast { bottom: auto; top: calc(var(--sat) + 12px); }
 body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px); margin-top: 0; }
 /* What the ingredients are printed on: light, so they never read as part of the instructions */
-.cook-card { --paper: #e9eef4; --ink: #17191c; --ink-2: #4c545e; --rule: #c9d2dc; }
+.cook-card { --paper: #e9eef4; --ink: #17191c; --ink-2: #4c545e; --rule: #c9d2dc; --grab: #b4bfcb; }
+/* Closed, it's a quiet row on the same panel as the buttons */
+.cook-card[data-size="fold"] { --paper: var(--card); --ink: var(--text); --ink-2: var(--muted); --rule: transparent; --grab: #4d545c; }
 .cook-head { display: flex; align-items: center; gap: 8px; margin: 0 -8px; padding: 8px 0 2px; }
 .cook-name { flex: 1; min-width: 0; text-align: center; }
 .cook-name h1 { font-size: 16px; line-height: 1.3; font-weight: 500; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -754,19 +756,17 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .cook-part { padding: 14px 4px 6px; color: var(--accent); font-size: 15px; font-weight: 600; }
 .cook-all .cook-part { padding-left: 14px; }
 /* The ingredients card. js/pages/cook-card.js sets the heights; this moves between them. */
-.cook-card { flex: none; margin: 0 -12px; padding: 0 18px; border-radius: 22px; background: var(--paper); color: var(--ink); overflow: hidden; }
+.cook-card { flex: none; margin: 0 -20px; padding: 0 20px; border-radius: 20px 20px 0 0; background: var(--paper); color: var(--ink); overflow: hidden; transition: background-color .25s ease-out, color .25s ease-out; }
 .card-top { position: relative; display: flex; align-items: center; gap: 20px; height: 56px; touch-action: none; user-select: none; -webkit-user-select: none; }
-.card-top::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #b4bfcb; }
+.card-top::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--grab); transition: background-color .25s ease-out; }
 .card-top button { height: 56px; padding: 5px 0 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-2); font-size: 17px; font-weight: 600; white-space: nowrap; transition: color .2s ease-out, border-color .2s ease-out; }
 .card-top button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
-.cook-card[data-size="fold"] .card-top button { color: var(--ink); }
-.cook-card[data-size="fold"] .card-top button:not(.card-fold) { flex: 1; border-color: transparent; text-align: left; } /* the whole row opens it */
+.cook-card[data-size="fold"] .card-top button:not(.card-fold) { flex: 1; border-color: transparent; color: var(--ink); text-align: left; } /* the whole row opens it */
 .cook-card button:focus-visible { outline-color: var(--ink); outline-offset: -3px; }
 .card-top .card-fold { flex: none; width: 48px; margin: 0 -14px 0 auto; color: var(--ink); display: grid; place-items: center; }
 .card-fold svg { width: 24px; height: 24px; stroke-width: 2; transition: rotate .42s var(--ease); }
 [data-size="fold"] .card-fold svg { rotate: 180deg; }
 .card-list { height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; border-top: 1px solid var(--rule); transition: height .42s var(--ease); }
-[data-size="fold"] .card-list { border-color: transparent; }
 .card-list.is-more { -webkit-mask: linear-gradient(to top, transparent, #000 44px); mask: linear-gradient(to top, transparent, #000 44px); }
 .card-list li { overflow: hidden; transition: height .42s var(--ease), opacity .28s ease-out; }
 .card-list button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 7px 0; border: 0; background: none; color: inherit; text-align: left; font-size: 18px; line-height: 1.25; }
@@ -777,9 +777,9 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .card-serves { margin: 0; padding: 10px 0 6px; font-size: 15px; color: var(--ink-2); }
 .is-still :is(.card-list, .card-list li) { transition: none; }
 /* Buttons, and the timer panel */
-.cook-foot { flex: none; display: flex; gap: 8px; margin: 0 -4px; padding: 10px 0 max(10px, var(--tab-pad)); }
+.cook-foot { flex: none; display: flex; gap: 8px; margin: 0 -20px; padding: 10px 20px max(10px, var(--tab-pad)); background: var(--card); }
 .cook-foot button { flex: 1; width: auto; min-height: 50px; padding: 0 8px; font-size: 18px; }
-.cook-foot [data-el="cook-prev"] { flex: none; width: 60px; }
+.cook-foot [data-el="cook-prev"] { flex: none; width: 60px; background: var(--soft-2); }
 .cook-foot button:disabled { cursor: default; transition-delay: 0s; }
 .cook-foot svg { width: 24px; height: 24px; }
 .cook-sheet { position: absolute; z-index: 13; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 16px 20px max(16px, var(--sab)); border-radius: 20px 20px 0 0; background: var(--card); box-shadow: 0 -20px 40px rgba(0,0,0,.45); animation: sheet-up .3s var(--ease); }
@@ -812,7 +812,7 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
   .cook-timers { grid-area: 2 / 2; }
   .cook-card { grid-area: 3 / 2; align-self: end; margin: 0; padding: 0 14px; }
   .card-top { gap: 14px; } .card-top button { font-size: 16px; } .card-list button { font-size: 17px; gap: 10px; } .card-list b { min-width: 74px; }
-  .cook-foot { grid-area: 4 / 2; margin: 0; }
+  .cook-foot { grid-area: 4 / 2; margin: 0; padding-inline: 14px; }
   .time-wheels, .wheel { height: 132px; } .wheel { padding-block: 44px; } .time-wheels::before { top: 44px; }
   .timer-alert { padding-top: 16px; } .timer-text { -webkit-line-clamp: 1; } .timer-buttons { margin-top: 12px; } .timer-buttons button { min-height: 56px; }
 }
