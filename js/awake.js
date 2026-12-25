@@ -51,28 +51,57 @@ export function unlockSound() {
   if (audio.state !== 'running') audio.resume().catch(() => {});
 }
 
+// iPhones mute a web app's sounds in silent mode unless they count as playback, like a song or an alarm would.
+// Playback also pauses other apps' music, so it's only asked for while there's something to hear.
+function loud(on) {
+  try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch { /* not on this phone */ }
+}
+
+function notes() {
+  const start = audio.currentTime + 0.05;
+  for (const [after, pitch] of [[0, 1047], [0.18, 1319], [0.36, 1568]]) {
+    const tone = audio.createOscillator();
+    const level = audio.createGain();
+    const at = start + after;
+    tone.type = 'square'; // carries over a fan better than a pure tone
+    tone.frequency.value = pitch;
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.exponentialRampToValueAtTime(0.6, at + 0.015);
+    level.gain.setValueAtTime(0.6, at + 0.1);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 0.17);
+    tone.connect(level).connect(audio.destination);
+    tone.start(at);
+    tone.stop(at + 0.18);
+  }
+}
+
 function beep() {
   navigator.vibrate?.([200, 100, 200]);
-  if (audio?.state !== 'running') return;
-  for (const [after, pitch] of [[0, 880], [0.22, 1175]]) {
-    const tone = audio.createOscillator();
-    const loud = audio.createGain();
-    const at = audio.currentTime + after;
-    tone.frequency.value = pitch;
-    loud.gain.setValueAtTime(0.0001, at);
-    loud.gain.exponentialRampToValueAtTime(0.5, at + 0.02);
-    loud.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
-    tone.connect(loud).connect(audio.destination);
-    tone.start(at);
-    tone.stop(at + 0.22);
-  }
+  if (!audio) return;
+  if (audio.state === 'running') notes();
+  else audio.resume().then(() => { if (audio.state === 'running') notes(); }).catch(() => {}); // a call or another app paused it
 }
 
 // Rings for up to a minute. Touching the screen anywhere stops it.
 export function ring() {
   hush();
+  loud(true);
   let left = 40;
   beep();
   ringing = setInterval(() => { left -= 1; if (left > 0) beep(); else hush(); }, 1500);
 }
-export function hush() { clearInterval(ringing); ringing = 0; }
+export function hush() {
+  if (!ringing) return;
+  clearInterval(ringing);
+  ringing = 0;
+  loud(false);
+}
+
+// One chime, exactly as a timer would make it. Runs from a tap.
+export function testSound() {
+  if (ringing) return;
+  loud(true);
+  unlockSound();
+  beep();
+  setTimeout(() => { if (!ringing) loud(false); }, 1500);
+}
