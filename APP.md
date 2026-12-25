@@ -216,6 +216,8 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 - 2026-12-24: the cooking view offers both layouts rather than one, with the switch on the page itself, not in Settings.
 
+- 2026-12-24: in the photo grids (Recipes and the pick page), names stop at two lines with "…" so every row is the same height. The full name is on the recipe’s page.
+
 ## Database migrations run
 
 - 0002_groups.sql: run it before deploying app v6.
