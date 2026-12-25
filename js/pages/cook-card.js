@@ -87,8 +87,9 @@ function settle(still) {
   // Folded, it's one quiet row: "Ingredients".
   $('card-step').hidden = !uses.size;
   $('card-all').hidden = at === 'fold' && uses.size > 0;
-  $('card-step').textContent = at === 'fold' ? 'Ingredients' : 'For this step';
-  $('card-all').textContent = at === 'fold' ? 'Ingredients' : 'All ingredients';
+  const closed = () => ['Ingredients', uses.size ? h('span', { class: 'card-count', text: `${uses.size} in this step` }) : ''];
+  clear($('card-step')).append(...(at === 'fold' ? closed() : ['For this step']));
+  clear($('card-all')).append(...(at === 'fold' ? closed() : ['All ingredients']));
   $('card-step').setAttribute('aria-pressed', String(at === 'step'));
   $('card-all').setAttribute('aria-pressed', String(at === 'all'));
   $('card-fold').setAttribute('aria-expanded', String(at !== 'fold'));
