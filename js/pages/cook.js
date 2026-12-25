@@ -1,12 +1,13 @@
 // APP FILE: the cooking view (#cook, no tab), opened with Start cooking on a recipe.
+// A timer that has ended is shown by js/pages/timer-alert.js, not here.
 // Two layouts share everything here: one step at a time, or every step with the current one lit.
-import { $, $$, h, clear, toast } from '../dom.js';
+import { $, $$, h, clear } from '../dom.js';
 import { get, subscribe } from '../store.js';
 import { recipeById, view, factorOf } from '../state.js';
 import { scaleLine, isHeading } from '../grocery.js';
 import { cookSteps, timesIn, timeName, clock, usesFor, splitAmount } from '../cook.js';
-import { cookingOf, timers, goToStep, tickIngredient, finishCooking, setCookLayout, startTimer, stopTimer, addMinute, markRung, secondsLeft } from '../cook-state.js';
-import { initAwake, keepAwake, unlockSound, ring, hush } from '../awake.js';
+import { cookingOf, timers, goToStep, tickIngredient, finishCooking, setCookLayout, startTimer, stopTimer, addMinutes, secondsLeft } from '../cook-state.js';
+import { initAwake, unlockSound } from '../awake.js';
 import { photo, rateBox } from '../ui.js';
 import { go } from '../nav.js';
 
@@ -32,14 +33,14 @@ function amountRow(line, factor) {
 // What a step needs: its ingredients, and a timer for each time it mentions.
 function stepExtras({ r, factor }, step, i) {
   const uses = usesFor(step.text, r.ingredients);
-  const running = timers().filter((t) => t.recipeId === r.id && t.step === i);
+  const running = timers().filter((t) => t.recipeId === r.id && t.step === i && secondsLeft(t));
   const times = timesIn(step.text).filter((secs) => !running.some((t) => t.secs === secs));
   return [
     uses.length ? h('div', { class: 'cook-uses' }, h('p', { class: 'sub', text: 'In this step' }),
       h('ul', {}, uses.map((k) => h('li', {}, amountRow(r.ingredients[k], factor))))) : null,
     ...running.map((t) => h('div', { class: 'cook-timer' },
       h('strong', { 'data-timer': t.id, role: 'timer', text: clock(secondsLeft(t)) }),
-      h('button', { type: 'button', class: 'btn-ghost', onclick: () => addMinute(t.id) }, '+1 min'),
+      h('button', { type: 'button', class: 'btn-ghost', onclick: () => addMinutes(t.id, 1) }, '+1 min'),
       h('button', { type: 'button', class: 'btn-ghost', onclick: () => stopTimer(t.id) }, 'Stop'))),
     times.length ? h('div', { class: 'cook-times' }, times.map((secs) => h('button', {
       type: 'button', class: 'btn-ghost', onclick: () => { unlockSound(); startTimer(r.id, i, secs); },
@@ -78,9 +79,9 @@ function finished({ r, steps }) {
 
 // Timers for other steps, or for another recipe on the go, stay in sight above the buttons.
 function otherTimers(o) {
-  return timers().filter((t) => t.recipeId !== o.r.id || t.step !== o.at).map((t) => {
+  return timers().filter((t) => secondsLeft(t) && (t.recipeId !== o.r.id || t.step !== o.at)).map((t) => {
     const other = t.recipeId !== o.r.id && recipeById(t.recipeId);
-    return h('button', { type: 'button', class: `cook-other${secondsLeft(t) ? '' : ' is-up'}`, onclick: () => { if (other) view(t.recipeId); move(t.step); } },
+    return h('button', { type: 'button', class: 'cook-other', onclick: () => { if (other) view(t.recipeId); move(t.step); } },
       h('span', { text: other ? other.title : `Step ${t.step + 1} timer` }), h('strong', { 'data-timer': t.id, text: clock(secondsLeft(t)) }));
   });
 }
@@ -170,25 +171,6 @@ function closeSheet() {
   $('cook-open').focus({ preventScroll: true });
 }
 
-// ---------- Timers ----------
-
-function tick() {
-  for (const t of timers()) $$(`[data-timer="${t.id}"]`).forEach((x) => { x.textContent = clock(secondsLeft(t)); });
-  const up = timers().filter((t) => !t.rung && !secondsLeft(t));
-  if (!up.length || document.visibilityState !== 'visible') return;
-  markRung(up.map((t) => t.id));
-  ring();
-  const r = recipeById(up[0].recipeId);
-  toast(`Time’s up: ${r ? `${r.title}, ` : ''}step ${up[0].step + 1}`, 6000);
-}
-
-// The screen stays on while cooking, and anywhere in the app while a timer is counting, so it can be heard.
-function stayOn() {
-  const counting = timers().some((t) => !t.rung);
-  document.body.classList.toggle('is-timing', counting); // js/update.js waits for this
-  keepAwake(get().route === 'cook' || counting);
-}
-
 export function initCook() {
   $('cook-close').addEventListener('click', () => go('recipe'));
   $('cook-layout').addEventListener('click', () => setCookLayout(get().cookLayout === 'all' ? 'one' : 'all'));
@@ -198,14 +180,10 @@ export function initCook() {
   $('cook-sheet-close').addEventListener('click', closeSheet);
   $('cook-page').addEventListener('click', (e) => { if (!$('cook-sheet').contains(e.target)) closeSheet(); }); // tapping the step above it
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
-  document.addEventListener('pointerdown', () => { hush(); if (timers().length) unlockSound(); });
   initAwake((on) => { $('cook-awake').textContent = on ? 'Screen stays on' : 'Screen may lock'; });
 
   subscribe((s, patch) => {
     if ('route' in patch) { closeSheet(); shown = ''; }
-    if ('route' in patch || 'cooking' in patch) stayOn();
     if (['route', 'viewing', 'recipes', 'cooking', 'cookLayout', 'loading'].some((k) => k in patch)) render();
   });
-  stayOn();
-  setInterval(() => { if (timers().length) tick(); }, 500);
 }

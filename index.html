@@ -431,6 +431,24 @@
 
   <div class="match" data-el="match" role="dialog" aria-modal="true" aria-labelledby="match-title" hidden></div>
 
+  <!-- TIME'S UP: over any page, stays until it's answered -->
+  <section class="timer-alert" data-el="timer-alert" role="alertdialog" aria-labelledby="timer-title" aria-describedby="timer-where timer-text" hidden>
+    <div class="timer-head">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></svg>
+      <h2 id="timer-title" data-el="timer-title" tabindex="-1">Time’s up</h2>
+      <span data-el="timer-ago"></span>
+    </div>
+    <p class="timer-where" id="timer-where" data-el="timer-where"></p>
+    <p class="timer-text" id="timer-text" data-el="timer-text"></p>
+    <div class="timer-buttons">
+      <button type="button" data-el="timer-one">+1 min</button>
+      <button type="button" data-el="timer-five">+5 min</button>
+      <button type="button" class="is-main" data-el="timer-done">Done</button>
+    </div>
+    <button type="button" class="timer-go" data-el="timer-go"></button>
+    <p class="timer-more" data-el="timer-more"></p>
+  </section>
+
   <div class="toast" data-el="toast" role="status" hidden></div>
 
   <script type="module" src="js/app.js"></script>

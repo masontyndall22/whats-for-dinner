@@ -42,6 +42,6 @@ export function setCookLayout(cookLayout) { store('cookLayout', cookLayout === '
 
 export const startTimer = (recipeId, step, secs) => save({ timers: [...timers(), { id: Date.now(), recipeId, step, secs, ends: Date.now() + secs * 1000, rung: false }] });
 export const stopTimer = (id) => save({ timers: timers().filter((t) => t.id !== id) });
-export const addMinute = (id) => save({ timers: timers().map((t) => (t.id === id ? { ...t, ends: Math.max(t.ends, Date.now()) + 60_000, rung: false } : t)) });
+export const addMinutes = (id, mins) => save({ timers: timers().map((t) => (t.id === id ? { ...t, ends: Math.max(t.ends, Date.now()) + mins * 60_000, rung: false } : t)) });
 export const markRung = (ids) => save({ timers: timers().map((t) => (ids.includes(t.id) ? { ...t, rung: true } : t)) });
 export const secondsLeft = (t) => Math.max(0, Math.ceil((t.ends - Date.now()) / 1000));

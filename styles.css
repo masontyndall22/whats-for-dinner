@@ -36,7 +36,7 @@ body {
 }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body:is([data-route="recipe"], [data-route="sent"]) { padding-bottom: calc(var(--sab) + 110px); }
-[hidden]:not(.sheet, .toast, .match) { display: none !important; } /* those three fade out: see Motion */
+[hidden]:not(.sheet, .toast, .match, .timer-alert) { display: none !important; } /* those four fade out: see Motion */
 button, input, select, textarea { font: inherit; color: inherit; }
 /* Opened from the Home Screen: scrolling only, no pinch or double-tap zoom. js/app.js has the other half. */
 @media (display-mode: standalone) { html { touch-action: pan-x pan-y; } }
@@ -709,7 +709,7 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .cook-icon svg { display: block; width: 22px; height: 22px; color: var(--accent); }
 .cook-timer { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
 .cook-timer strong { flex: 1; font-size: 42px; line-height: 56px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cook-timer .btn-ghost { min-height: 56px; padding: 0 16px; font-size: 17px; }
+.cook-timer .btn-ghost { white-space: nowrap; min-height: 56px; padding: 0 16px; font-size: 17px; }
 /* Every step, the current one lit */
 .cook-all { margin: 0 -10px; display: grid; gap: 4px; }
 .cook-all > li > button { display: flex; gap: 12px; width: 100%; padding: 13px 14px; border: 0; border-radius: 14px; background: none; color: var(--muted); text-align: left; font-size: 18px; line-height: 1.3; }
@@ -734,7 +734,6 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .cook-other { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; margin-bottom: 8px; padding: 0 16px; border: 0; border-radius: var(--btn-r); background: #24384c; font-weight: 500; text-align: left; }
 .cook-other span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cook-other strong { flex: none; font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.cook-other.is-up { background: var(--text); color: var(--accent-ink); }
 .cook-buttons { display: flex; gap: 8px; }
 .cook-buttons button { flex: 1; width: auto; min-height: 68px; padding: 0 8px; font-size: 18px; }
 .cook-buttons .btn-primary { font-size: 20px; }
@@ -757,5 +756,28 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .is-done .hero-text h2 { font-size: 38px; line-height: 1.02; letter-spacing: -.04em; }
 .cook-how { margin: 26px 0 6px; }
 .cook-end { display: grid; gap: 4px; margin-top: auto; padding-top: 24px; }
+
+/* Time's up: the accent colour itself, so it reads from across the kitchen. Over every page. */
+.timer-alert { position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; max-width: 680px; margin: 0 auto; padding: 22px 20px max(16px, var(--sab)); border-radius: 24px 24px 0 0; background: var(--accent); color: var(--accent-ink); box-shadow: 0 -2px 8px rgba(0,0,0,.25), 0 -24px 60px rgba(0,0,0,.55); transition: opacity .2s ease-out, translate .34s var(--ease), display .34s allow-discrete; }
+.timer-alert[hidden] { display: none; opacity: 0; translate: 0 24px; pointer-events: none; }
+@starting-style { .timer-alert { translate: 0 100%; } }
+.timer-head { display: flex; align-items: center; gap: 10px; }
+.timer-head svg { flex: none; width: 34px; height: 34px; stroke-width: 2; transform-origin: 50% 10%; }
+.timer-alert.is-ringing .timer-head svg { animation: timer-ring 1.5s ease-in-out 40; }
+@keyframes timer-ring { 0%, 45%, 100% { rotate: 0deg; } 8%, 24% { rotate: 14deg; } 16%, 32% { rotate: -14deg; } }
+.timer-head h2 { flex: 1; font-size: 40px; line-height: 1.05; font-weight: 600; letter-spacing: -.04em; white-space: nowrap; }
+.timer-head h2:focus { outline: none; }
+.timer-head span { flex: none; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.timer-where { margin: 14px 0 2px; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.timer-text { margin: 0; font-size: 20px; line-height: 1.3; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.timer-buttons { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; margin-top: 20px; }
+.timer-alert button { border: 0; border-radius: var(--btn-r); color: inherit; font-weight: 600; white-space: nowrap; transition: scale .16s ease-out; }
+.timer-alert button:active { scale: .97; }
+.timer-alert button:focus-visible { outline-color: var(--accent-ink); }
+.timer-buttons button { min-height: 68px; padding: 0 8px; background: rgba(23,25,28,.13); font-size: 18px; }
+.timer-buttons .is-main { background: var(--accent-ink); color: var(--text); font-size: 20px; }
+.timer-go { display: block; width: 100%; min-height: 48px; margin-top: 6px; background: none; font-size: 17px; }
+.timer-more { margin: 10px 0 0; text-align: center; font-size: 15px; font-weight: 500; }
+.timer-more:empty { display: none; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
