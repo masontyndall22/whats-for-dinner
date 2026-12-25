@@ -42,20 +42,20 @@
 - 30 wrong PINs an hour from one address locks that address out until the next hour. 40 imports a day per group.
 - One group sees another's recipe in one case only: a waiting row in `sends` addressed to it (next section).
 
-## Cooking (`#cook`, no tab; js/pages/cook.js)
+## Cooking (`#cook`, no tab; js/pages/cook.js, ingredients card in js/pages/cook-card.js)
 
 - **Start cooking** on a recipe fills the screen with its steps. It's the blue button once the recipe is on the week (or already being cooked, when it says "Back to step 3"); before that, "Add to this week" is. A recipe with no steps doesn't show it.
-- **Two layouts**, switched by the button next to ✕ and remembered on each phone: one step at a time (the default), or all steps with the current one lit. Any change here has to work in both.
-- No swiping between steps, on purpose: a messy hand could skip one.
-- **In this step** lists the ingredients whose names appear in the step, scaled to the servings on the recipe page (`usesFor()` in js/cook.js). It's word matching: it can miss one, and shows the full amount even when the step says "half". Steps like "toss everything" list nothing.
-- If part of a step is below the fold, "More below" says so. Held sideways, the buttons move to the right of the step. Tablets get bigger text.
-- **Ingredients** is the clipboard icon next to ✕. It opens the whole list under the step. Ticks are for this cook only.
-- **Timers**: one tap starts the recipe's own time, when the step gives one (`timesIn()`; a range uses its shorter time). "Other time" or "Set a timer" opens wheels for any time up to 12 hours. Running timers sit under the step bar, soonest first.
+- **Two layouts**, switched by the list icon at the top right and remembered on each phone: one step at a time (the default), or all steps with the current one lit. Any change here has to work in both.
+- **Swipe left or right** for the next or previous step, as well as the buttons (one-step layout only). It takes over a quarter of the screen or a clear flick, so a brush with a messy hand springs back. The first 24px at the left edge are left to the iPhone's own Back swipe.
+- **The ingredients card** is opened and closed by the Ingredients button between back and Next. It slides up from behind that row as a light sheet, so it never reads as part of the instructions. Every recipe starts with it closed, to keep the page calm. Open, it shows "For this step" or "All ingredients". Tap a name, or drag the bar at its top or the button itself; it slides to the size of the list. Open or closed, it stays that way from step to step; "All" goes back to "For this step" on the next one. The step's own words get room first, then the list, which scrolls inside the card when it's long. Ticks are for this cook only.
+- **For this step** lists the ingredients whose names appear in the step, scaled to the servings on the recipe page (`usesFor()` in js/cook.js). It's word matching: it can miss one, and shows the full amount even when the step says "half". Steps like "toss everything" name nothing, so the card stays folded there.
+- If part of a step is below the fold, "More below" says so. Held sideways, the card, timers and buttons move to the right of the step. Tablets get bigger text.
+- **Timers**: one tap starts the recipe's own time, when the step gives one (`timesIn()`; a range uses its shorter time). "Other time" or "Set a timer" opens wheels for any time up to 12 hours. Running timers share one line under the step bar, soonest first; tap one to go to its step. The step's own timer has +1 min and Stop timer under the words.
 - **Sound** (js/awake.js) only plays while the app is open on screen. It asks the iPhone to treat the chime as playback, so silent mode doesn't mute it (iOS 17 and up); that also pauses music while it rings. "Test sound" on the timer panel plays one chime. A web app can't set the iPhone's own Clock timer.
 - **Time’s up** (js/pages/timer-alert.js) is one blue panel over whatever page is open: the step's own words, +1 min, +5 min and Done. Touching anywhere stops the chime (or it stops after a minute), but the panel stays until it's answered. Two timers take turns. It ignores taps for its first half second, so a tap meant for Next can't dismiss it. "Go to step 2" shows when you're somewhere else; Done leaves you where you are.
-- **The screen stays on** (js/awake.js) while cooking, and on any page while a timer counts or has just ended (10 minutes at most). Home Screen apps need iOS 18.4. The words under the title say "Screen may lock" when the phone refuses, e.g. in Low Power Mode.
+- **The screen stays on** (js/awake.js) while cooking, and on any page while a timer counts or has just ended (10 minutes at most). Home Screen apps need iOS 18.4. "Screen may lock" shows under the title only when the phone refuses, e.g. in Low Power Mode.
 - The step, ticks and timers live on this phone only (js/cook-state.js), survive closing the app, and are forgotten after 12 hours or on switching groups. Two recipes can be on the go at once. A recipe only counts as being cooked from step 2, the first tick or the first timer (`underWay()`), so a peek at step 1 leaves nothing behind. "Stop cooking" on the recipe page clears its step, ticks and timers.
-- A running timer never holds you on its step. Move on and it stays under the step bar, with its step's words; tap it to go back.
+- A running timer never holds you on its step. Move on and it stays under the step bar, with its step's number.
 - Finish says "Almost ready" while any of the recipe's timers are counting, then "Dinner’s ready" with the rating box. Done clears the step, ticks and timers.
 
 ## Sharing between groups (worker/src/sends.js; not share.js, which is the iPhone share menu)
@@ -215,6 +215,7 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - 2026-12-20: ordering out is a list of names, not recipes, and each person adds a few picks first.
 
 - 2026-12-24: the cooking view offers both layouts rather than one, with the switch on the page itself, not in Settings.
+- 2026-12-24: cooking steps can be swiped (they couldn't at first, on purpose), and the ingredients are a card that grows rather than a sheet behind an icon.
 
 - 2026-12-24: in the photo grids (Recipes and the pick page), names stop at two lines with "…" so every row is the same height. The full name is on the recipe’s page.
 
