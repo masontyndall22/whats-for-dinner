@@ -105,12 +105,12 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em
 /* The next dinner, above all the recipes */
 .next-up { display: block; align-items: center; gap: 14px; margin-bottom: 22px; padding-bottom: 20px; border-bottom: 1px solid var(--line-soft); margin: 0 0 4px; padding: 0; border: 0; }
 
-/* Recipe grid */
-.recipe-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; margin-top: 20px; }
+/* Recipe grid. Names stop at two lines and every row is the same height, so the photos line up. */
+.recipe-list { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; margin-top: 20px; }
 .recipe-card { position: relative; }
 .recipe-open { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius); background: none; text-align: left; }
 .recipe-open .photo { border-radius: var(--radius); }
-.recipe-title { display: block; padding-top: 10px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.recipe-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-top: 10px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
 .recipe-time { display: block; padding-top: 2px; color: var(--muted); font-size: 14px; }
 .pick, .round-back { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(23,25,28,.8); color: #fff; }
 .pick { position: absolute; top: 0; right: 0; width: 52px; height: 52px; background: none; }
