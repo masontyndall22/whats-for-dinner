@@ -48,8 +48,9 @@
 - **Two layouts**, switched by the button next to ✕ and remembered on each phone: one step at a time (the default), or all steps with the current one lit. Any change here has to work in both.
 - No swiping between steps, on purpose: a messy hand could skip one.
 - **In this step** lists the ingredients whose names appear in the step, scaled to the servings on the recipe page (`usesFor()` in js/cook.js). It's word matching: it can miss one, and shows the full amount even when the step says "half". Steps like "toss everything" list nothing.
+- If part of a step is below the fold, "More below" says so. Held sideways, the buttons move to the right of the step. Tablets get bigger text.
 - **Ingredients** opens the whole list under the step. Ticks are for this cook only.
-- **Timers** are offered for times found in a step (`timesIn()`); a range uses its shorter time. They only ring while the app is open on screen. An iPhone on silent may show the alert without the sound.
+- **Timers** are offered for times found in a step (`timesIn()`); a range uses its shorter time. A step with no time has a quiet "Set a timer" to pick one. They only ring while the app is open on screen. An iPhone on silent may show the alert without the sound.
 - **Time’s up** (js/pages/timer-alert.js) is one blue panel over whatever page is open: the step's own words, +1 min, +5 min and Done. Touching anywhere stops the chime (or it stops after a minute), but the panel stays until it's answered. Two timers take turns. It ignores taps for its first half second, so a tap meant for Next can't dismiss it. "Go to step 2" shows when you're somewhere else; Done leaves you where you are.
 - **The screen stays on** (js/awake.js) while cooking, and on any page while a timer counts or has just ended (10 minutes at most). Home Screen apps need iOS 18.4. The words under the title say "Screen may lock" when the phone refuses, e.g. in Low Power Mode.
 - The step, ticks and timers live on this phone only (js/cook-state.js), survive closing the app, and are forgotten after 12 hours or on switching groups.

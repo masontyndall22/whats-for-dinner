@@ -9,8 +9,11 @@ import { cookSteps, timesIn, timeName, clock, usesFor, splitAmount } from '../co
 import { cookingOf, timers, goToStep, tickIngredient, finishCooking, setCookLayout, startTimer, stopTimer, addMinutes, secondsLeft } from '../cook-state.js';
 import { initAwake, unlockSound } from '../awake.js';
 import { photo, rateBox } from '../ui.js';
+import { calm } from '../motion.js';
 import { go } from '../nav.js';
 
+let setting = '';  // the step whose "Set a timer" is open
+let minutes = 10;  // the last time picked there
 let shown = ''; // which step is on screen, so a redraw of the same one keeps its scroll position
 
 // Everything the page needs about the open recipe, or null if it isn't being cooked.
@@ -30,6 +33,25 @@ function amountRow(line, factor) {
   return [amount ? h('b', { text: amount }) : null, h('span', { text: name })];
 }
 
+// A step that gives no time ("bake until golden") lets you pick one.
+function ownTime(r, i) {
+  const key = `${r.id}:${i}`;
+  if (setting !== key) return h('div', { class: 'cook-own' }, h('button', { type: 'button', class: 'btn-quiet', onclick: () => { setting = key; render(); $$('.cook-set button:last-child', $('cook-body'))[0]?.focus({ preventScroll: true }); } }, timerIcon(), 'Set a timer'));
+  const label = h('strong', { 'aria-live': 'polite' });
+  const less = h('button', { type: 'button', class: 'btn-ghost', 'aria-label': 'Less time', onclick: () => pick(-1) }, '−');
+  const more = h('button', { type: 'button', class: 'btn-ghost', 'aria-label': 'More time', onclick: () => pick(1) }, '+');
+  // Single minutes up to 10, then fives to an hour, then quarter hours.
+  const pick = (way) => {
+    const size = (m) => (m < 10 ? 1 : m < 60 ? 5 : 15);
+    minutes = Math.min(720, Math.max(1, minutes + way * size(way < 0 ? minutes - 1 : minutes)));
+    draw();
+  };
+  const draw = () => { label.textContent = timeName(minutes * 60); less.disabled = minutes === 1; more.disabled = minutes === 720; };
+  draw();
+  return h('div', { class: 'cook-set' }, less, label, more,
+    h('button', { type: 'button', class: 'btn-ghost', onclick: () => { setting = ''; unlockSound(); startTimer(r.id, i, minutes * 60); } }, 'Start'));
+}
+
 // What a step needs: its ingredients, and a timer for each time it mentions.
 function stepExtras({ r, factor }, step, i) {
   const uses = usesFor(step.text, r.ingredients);
@@ -45,6 +67,7 @@ function stepExtras({ r, factor }, step, i) {
     times.length ? h('div', { class: 'cook-times' }, times.map((secs) => h('button', {
       type: 'button', class: 'btn-ghost', onclick: () => { unlockSound(); startTimer(r.id, i, secs); },
     }, timerIcon(), `Start ${timeName(secs)} timer`))) : null,
+    !running.length && !timesIn(step.text).length ? ownTime(r, i) : null,
   ].filter(Boolean);
 }
 
@@ -106,6 +129,21 @@ function drawSheet({ r, c, steps, at, factor }) {
   }));
 }
 
+// Says so when part of the step is out of sight, so an ingredient isn't missed. Later steps, and the
+// optional "Set a timer", don't count.
+function hintMore() {
+  const body = $('cook-body');
+  const hint = body.querySelector('.cook-more');
+  if (!hint) return;
+  const parts = $$('.cook-text, .cook-uses li, .cook-timer, .cook-times, .cook-set', body);
+  const end = parts.length ? Math.max(...parts.map((x) => x.getBoundingClientRect().bottom)) : 0;
+  hint.hidden = end <= body.getBoundingClientRect().bottom + 2;
+}
+const moreHint = () => h('div', { class: 'cook-more', hidden: true }, h('button', { type: 'button', onclick: () => {
+  const body = $('cook-body');
+  body.scrollBy({ top: body.clientHeight * 0.7, behavior: calm() ? 'auto' : 'smooth' });
+} }, 'More below'));
+
 function render() {
   if (get().route !== 'cook') return;
   const o = open();
@@ -136,7 +174,7 @@ function render() {
   const key = `${r.id}:${at}:${all}:${waiting}`;
   const kept = key === shown ? body.scrollTop : 0;
   body.classList.toggle('is-done', done);
-  clear(body).append(...(done ? finished(o) : all ? allSteps(o) : oneStep(o)));
+  clear(body).append(...(done ? finished(o) : [...(all ? allSteps(o) : oneStep(o)), moreHint()]));
   if (key === shown) body.scrollTop = kept;
   else {
     const lit = body.querySelector('.cook-lit');
@@ -144,10 +182,12 @@ function render() {
     $('cook-say').textContent = done ? (waiting ? 'Almost ready' : 'Dinner’s ready') : `Step ${at + 1} of ${steps.length}. ${steps[at].text}`;
   }
   shown = key;
+  hintMore();
 }
 
 function move(step) {
   closeSheet();
+  setting = '';
   const { viewing } = get();
   goToStep(viewing, Math.max(0, step));
 }
@@ -184,6 +224,8 @@ export function initCook() {
   $('cook-prev').addEventListener('click', () => { const o = open(); if (o) move(o.at - 1); });
   $('cook-next').addEventListener('click', () => { const o = open(); if (o) move(o.at + 1); });
   $('cook-open').addEventListener('click', openSheet);
+  $('cook-body').addEventListener('scroll', hintMore, { passive: true });
+  addEventListener('resize', hintMore);
   $('cook-sheet-close').addEventListener('click', closeSheet);
   $('cook-page').addEventListener('click', (e) => { if (!$('cook-sheet').contains(e.target)) closeSheet(); }); // tapping the step above it
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });

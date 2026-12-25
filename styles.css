@@ -688,7 +688,7 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .cook-name .sub { margin: 0; font-size: 14px; line-height: 1.3; }
 .cook-head .btn-ghost { flex: none; min-height: 44px; padding: 0 14px; font-size: 15px; }
 .cook-head .round-btn { flex: none; background: var(--soft); }
-.cook-bar { flex: none; display: flex; height: 36px; margin: 0 -3px; }
+.cook-bar { flex: none; display: flex; height: 44px; margin: -4px -3px; }
 .cook-bar > * { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 3px; border: 0; background: none; }
 .cook-bar > i { padding: 0 1.5px; }
 .cook-bar > *::before { content: ""; flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
@@ -710,6 +710,18 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .cook-timer { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
 .cook-timer strong { flex: 1; font-size: 42px; line-height: 56px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cook-timer .btn-ghost { white-space: nowrap; min-height: 56px; padding: 0 16px; font-size: 17px; }
+.cook-set { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
+.cook-set button { flex: none; min-width: 56px; min-height: 56px; padding: 0 14px; font-size: 17px; }
+.cook-set button[aria-label] { padding: 0; font-size: 26px; font-weight: 500; }
+.cook-set button:last-child { flex: 1; }
+.cook-set strong { min-width: 74px; text-align: center; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cook-own { margin: 12px 0 0 -4px; }
+.cook-own button { min-height: 48px; padding: 0 4px; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--muted); font-size: 17px; font-weight: 500; }
+.cook-own .cook-icon svg { color: inherit; }
+/* Part of the step is below the fold */
+.cook-more { position: sticky; z-index: 2; bottom: -16px; /* past the padding */ height: 0; }
+.cook-more::before { content: ""; position: absolute; left: -20px; right: -20px; bottom: 0; height: 84px; background: linear-gradient(to top, var(--bg) 30%, rgba(23,25,28,0)); pointer-events: none; }
+.cook-more button { position: absolute; left: 50%; bottom: 2px; translate: -50% 0; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--soft-2); font-size: 16px; font-weight: 600; white-space: nowrap; }
 /* Every step, the current one lit */
 .cook-all { margin: 0 -10px; display: grid; gap: 4px; }
 .cook-all > li > button { display: flex; gap: 12px; width: 100%; padding: 13px 14px; border: 0; border-radius: 14px; background: none; color: var(--muted); text-align: left; font-size: 18px; line-height: 1.3; }
@@ -760,6 +772,36 @@ body.is-demo .page[data-page="cook"] { height: calc(100dvh - var(--sat) - 44px);
 .cook-wait { margin: 14px 0 0; color: var(--muted); font-size: 19px; }
 .cook-how { margin: 26px 0 6px; }
 .cook-end { display: grid; gap: 4px; margin-top: auto; padding-top: 24px; }
+
+/* Short phones: a running timer matters more than the preview of the next step */
+@media (max-height: 700px) { .cook-foot:has(.cook-other) .cook-up { display: none; } }
+/* Tablets on the counter: read from further away */
+@media (min-width: 700px) and (min-height: 700px) {
+  .cook-text { font-size: 40px; } .cook-text.is-long { font-size: 34px; } .cook-text.is-longer { font-size: 28px; } .cook-text.is-longest { font-size: 24px; }
+  .cook-lit .cook-text { font-size: 32px; } .cook-lit .cook-text.is-long { font-size: 28px; } .cook-lit .cook-text:is(.is-longer, .is-longest) { font-size: 23px; }
+  .cook-uses li { font-size: 22px; } .cook-all > li > button { font-size: 20px; }
+  :is(.cook-uses, .cook-list) b { min-width: 110px; }
+}
+/* A phone propped on its side: the step on the left, the buttons on the right */
+@media (orientation: landscape) and (max-height: 500px) {
+  body[data-route="cook"] main { max-width: none; padding-inline: 0; }
+  .cook-text { font-size: 27px; }
+  .cook-text.is-long { font-size: 23px; } .cook-text.is-longer { font-size: 20px; } .cook-text.is-longest, .cook-lit .cook-text:is(.is-longer, .is-longest) { font-size: 18px; }
+  .page[data-page="cook"] { display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto auto minmax(0, 1fr); column-gap: 28px; max-width: none; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  .cook-bar { grid-area: 1 / 1; margin-block: 4px -4px; }
+  .cook-body { grid-area: 2 / 1 / 4 / 2; }
+  .cook-head { grid-area: 1 / 2 / 3 / 3; flex-wrap: wrap; }
+  .cook-name { flex: 1 0 100%; }
+  .cook-head .btn-ghost { flex: 1; }
+  .cook-foot { grid-area: 3 / 2; align-self: end; }
+  .cook-up { display: none; }
+  .cook-timers { max-height: 68px; overflow-y: auto; }
+  .cook-buttons { flex-wrap: wrap; }
+  .cook-buttons button, .cook-sheet .btn-primary { min-height: 54px; }
+  .cook-buttons .btn-primary { flex: 1 0 100%; }
+  .cook-sheet { left: 0; right: 0; max-height: 100% !important; }
+  .timer-alert { padding-top: 16px; } .timer-text { -webkit-line-clamp: 1; } .timer-buttons { margin-top: 12px; } .timer-buttons button { min-height: 56px; }
+}
 
 /* Time's up: the accent colour itself, so it reads from across the kitchen. Over every page. */
 .timer-alert { position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; max-width: 680px; margin: 0 auto; padding: 22px 20px max(16px, var(--sab)); border-radius: 24px 24px 0 0; background: var(--accent); color: var(--accent-ink); box-shadow: 0 -2px 8px rgba(0,0,0,.25), 0 -24px 60px rgba(0,0,0,.55); transition: opacity .2s ease-out, translate .34s var(--ease), display .34s allow-discrete; }
