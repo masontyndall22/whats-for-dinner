@@ -101,6 +101,7 @@ Three tabs. The top bar shows the page's name (on Recipes, the one-line "What's 
 
 1. The page's own recipe data (schema.org JSON-LD). 2. AI (`worker/src/ai.js`), if `ANTHROPIC_API_KEY` is set.
 3. `splitText()` on the phone for captions and pasted text.
+A recipe whose data has exactly one step (HelloFresh does this) is split at the site's own bullets or line breaks (`splitOnly()`). Recipes with two or more steps are never touched.
 TikTok: since about October 2026 its official oEmbed address gives only a video player, with no caption, creator or cover photo, so the app turns TikTok and Instagram links away and says to use screenshots (`screenshotOnly()` in js/state.js, 2026-12-22). Add the link by hand. The old code is still in `import.js`.
 Instagram: its terms forbid automated reading and it offers no official caption, so nothing reads Instagram links. Use screenshots.
 Scan a photo takes up to 8 pictures of one recipe (`MAX_PHOTOS`, in both js/state.js and worker/src/import.js). They can overlap or be out of order. Too many gives a message; none is ever dropped quietly.
