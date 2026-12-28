@@ -131,7 +131,7 @@ export function fromJsonLd(html) {
       servings: servingsOf(r.recipeYield),
       minutes: minutesOf(r.totalTime) || (minutesOf(r.prepTime) || 0) + (minutesOf(r.cookTime) || 0) || null,
       ingredients: [r.recipeIngredient || r.ingredients || []].flat().map(tidy).filter(Boolean),
-      steps: stepsOf(r.recipeInstructions),
+      steps: splitOnly(stepsOf(r.recipeInstructions), r.recipeInstructions, html),
     };
   }
   return null;
@@ -154,6 +154,41 @@ function stepsOf(v) {
   if (Array.isArray(v)) return v.flatMap(stepsOf);
   if (v.itemListElement) return [v.name && `${tidy(v.name).replace(/:$/, '')}:`, ...stepsOf(v.itemListElement)].filter(Boolean);
   return [tidy(v.text || v.name)].filter(Boolean);
+}
+
+// Some sites (HelloFresh) put a whole recipe in one step with bullets inside it. Only when a recipe has exactly
+// one step, split it where the site itself put a break. Never guesses at sentences; two or more steps are left alone.
+function splitOnly(steps, instructions, html) {
+  if (steps.length !== 1) return steps;
+  const inside = breaksIn(rawText(instructions));
+  if (inside.length > 1) return inside;
+  const listed = bulletsFor(steps[0], html);
+  return listed.length > 1 ? listed : steps;
+}
+const rawText = (v) => (Array.isArray(v) ? v.map(rawText).join('\n') : typeof v === 'string' ? v : v?.itemListElement ? rawText(v.itemListElement) : String(v?.text || v?.name || ''));
+const letters = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+// Breaks inside the step's own text: paragraphs, list items, bullets, or a new line that starts a new sentence.
+function breaksIn(raw) {
+  return decode(decode(raw))
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li\b[^>]*>|<\/(?:p|li|div)>|[•●▪◦‣]/gi, '\u0001')
+    .replace(/([.!?][)"”’']*)[^\S\n]*\n\s*(?=\p{Lu}|[-–*]\s|\d{1,2}[.)]\s)/gu, '$1\u0001')
+    .split('\u0001').map((t) => tidy(t).replace(/^(?:[-–*]|\d{1,2}[.)])\s+/, '')).filter(letters);
+}
+
+// The step's text has no breaks, but the page may show it as a list: use those items if together they say exactly the same.
+function bulletsFor(step, html) {
+  const want = letters(step);
+  const items = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => tidy(m[1])).map((text) => ({ text, key: letters(text) })).filter((i) => i.key);
+  for (let i = 0; i < items.length; i++) {
+    let said = '';
+    for (let j = i; j < items.length && want.startsWith(said + items[j].key); j++) {
+      said += items[j].key;
+      if (said === want) return items.slice(i, j + 1).map((x) => x.text);
+    }
+  }
+  return [];
 }
 
 // ---------- TikTok ----------
