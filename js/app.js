@@ -21,6 +21,7 @@ import { initWeek } from './pages/week.js';
 import { initGroceries } from './pages/groceries.js';
 import { initAlerts } from './pages/alerts.js';
 import { initGroups } from './pages/groups.js';
+import { initShortcuts } from './pages/shortcuts.js';
 import { initSettings } from './pages/settings.js';
 import { initMotion } from './motion.js';
 
@@ -83,6 +84,7 @@ initWeek();
 initTonight();
 initPlaces();
 initGroceries();
+initShortcuts();
 initSettings();
 initGroups();
 initAlerts();

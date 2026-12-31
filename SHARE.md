@@ -1,56 +1,90 @@
 # Save to Dinner: the iPhone share menu
 
-Two Shortcuts, set up once on each phone. Do this after the update is deployed. You need your **group PIN**.
+One Shortcut saves recipes from websites, screenshots and photos. The owner builds it once and shares its link.
+Everyone else gets it from the app: **Settings → Save from other apps → Add**, then **Finish**.
+
 Button names can differ slightly between iOS versions.
 
-## 1. For links: "Save to Dinner"
+## 1. Build the Shortcut (owner, once)
 
-Works with recipe websites. For TikTok and Instagram, use screenshots (part 2).
+If you already have a "Save to Dinner" or "Scan to Dinner", rename them to "Old …" first. **The new one must be named exactly `Save to Dinner`**, because the Finish button looks for that name.
 
-1. Open the **Shortcuts** app and tap **+**. Name it **Save to Dinner**.
-2. Tap the **ⓘ** (info) button and turn on **Show in Share Sheet**.
-3. A "Receive…" line appears at the top. Tap the types and leave only **URLs** and **Text** on.
-4. Add the action **Get Contents of URL**. For the URL, enter:
-   `https://whats-for-dinner-api.caffiend.workers.dev/api/share`
-5. Open that action's arrow. Set **Method** to **POST** and **Request Body** to **JSON**, then add three **Text** fields:
+**Start**
 
-   | Key | Value |
-   |-----|-------|
-   | `pin` | your group PIN |
-   | `name` | your name, exactly as it is in the app's Settings |
-   | `text` | the **Shortcut Input** variable |
+1. In **Shortcuts**, tap **+** and name it **Save to Dinner**.
+2. Tap **ⓘ** and turn on **Show in Share Sheet**.
+3. In the "Receive…" line at the top, leave only **Images**, **Text** and **URLs** on.
+4. Add a **Text** action. Put only the **Shortcut Input** variable in it.
 
-6. Add the action **Show Notification** and set its text to the **Contents of URL** variable.
+**Keep the name and PIN that the app sends**
 
-## 2. For screenshots: "Scan to Dinner"
+5. Add **If**: the **Text** from step 4, **contains**, `dinner-setup`.
+6. Inside the If, add:
+   1. **Save File**, saving the **Text** from step 4. Turn **Ask Where to Save** off, choose the **Shortcuts** folder, set the path to `dinner-setup.json`, and turn **Overwrite If File Exists** on.
+   2. **Show Notification**: `You’re all set. Share a recipe to try it.`
+   3. **Stop This Shortcut**
+7. Delete **Otherwise** if it was added. Everything from here on goes after **End If**.
 
-Works with TikTok and Instagram captions, recipes shown in a video, cookbook pages and handwriting. Needs the AI key on the server.
+**Read them back**
 
-1. Make another Shortcut named **Scan to Dinner**. Turn on **Show in Share Sheet** and leave only **Images** on.
-2. Add these actions in order. Each one should use the result of the one before it:
-   1. **Repeat with Each**, going through **Shortcut Input**
-   2. Inside the repeat: **Resize Image**, using **Repeat Item**, width **1200**, height **Auto**
-   3. Inside the repeat: **Convert Image**, to **JPEG**
-   4. Inside the repeat: **Base64 Encode**, with **Line Breaks** set to **None**
-   5. After **End Repeat**: **Combine Text**, using **Repeat Results**, separator **Custom**, and type `|`
-3. Add **Get Contents of URL**, set up as in part 1, but with these fields:
+8. **Get File from Folder**: the **Shortcuts** folder, path `dinner-setup.json`. Turn **Error If Not Found** off.
+9. **If** that **File** **does not have any value**: **Show Notification** `Open What’s For Dinner, go to Settings, and tap Finish first.`, then **Stop This Shortcut**. **End If**.
+10. **Get Dictionary from Input**, using the **File** from step 8.
+11. **Get Dictionary Value** for `pin`, then another for `name`, both from that **Dictionary**.
 
-   | Key | Value |
-   |-----|-------|
-   | `pin` | your group PIN |
-   | `name` | your name, exactly as it is in the app's Settings |
-   | `photos` | the **Combined Text** variable |
+**Get any pictures ready**
 
-4. Add **Show Notification** with the **Contents of URL** variable.
+12. **If** the **Text** from step 4 **does not contain** `http`. Inside it, in order:
+    1. **Get Images from Input**, using **Shortcut Input**
+    2. **Repeat with Each**, going through those **Images**
+    3. Inside the repeat: **Resize Image**, using **Repeat Item**, width **1200**, height **Auto**
+    4. Inside the repeat: **Convert Image**, to **JPEG**
+    5. Inside the repeat: **Base64 Encode**, with **Line Breaks** set to **None**
+    6. After **End Repeat**: **Combine Text**, using **Repeat Results**, separator **Custom**, and type `|`
+13. **End If**
 
-## Using them
+**Send it**
+
+14. **Get Contents of URL**: `https://whats-for-dinner-api.caffiend.workers.dev/api/share`
+    Set **Method** to **POST** and **Request Body** to **JSON**, then add four **Text** fields:
+
+    | Key | Value |
+    |-----|-------|
+    | `pin` | the Dictionary Value for `pin` |
+    | `name` | the Dictionary Value for `name` |
+    | `text` | the **Text** from step 4 |
+    | `photos` | the **Combined Text** from step 12 |
+
+    `photos` is empty for a link. When it has pictures, the server uses those and ignores `text`.
+15. **Show Notification**, with the **Contents of URL** variable.
+
+## 2. Put it in the app (owner, once)
+
+1. **Check that your PIN and name aren't typed anywhere in the Shortcut.** The link is public.
+2. Share the Shortcut and choose **Copy iCloud Link**.
+3. In `js/config.js`, put the link between the quotes of `SHORTCUT = ''`, and bump `VERSION` in `sw.js`.
+
+The Settings section stays hidden until the link is there. If you change the Shortcut later, share it again and put in the new link: the old link keeps the old version.
+
+## 3. Try it before telling anyone
+
+On your phone, then on one that has never had it:
+
+- [ ] Settings → **Add**, then **Finish**: "You’re all set" appears
+- [ ] A recipe website
+- [ ] One screenshot
+- [ ] Two or more screenshots of one recipe, picked together in Photos
+- [ ] The recipes appear in the right group, under the right name
+
+## Using it
 
 - **A website:** Share, then **Save to Dinner**.
-- **TikTok or Instagram:** open the full caption, take a screenshot, then share the screenshot to **Scan to Dinner**. Pick up to 8 in Photos for a long one.
-- The first time, iPhone asks to allow the connection. Choose **Always Allow**.
+- **A post or video:** open the full caption, take a screenshot, then share the screenshot to **Save to Dinner**. Pick up to 8 in Photos for a long one.
+- iPhone asks for permission the first few times. Choose **Always Allow**.
 - Reading a screenshot can take up to 40 seconds. A message then says what was saved, or why nothing was.
 - The recipe shows **Needs a check** until you tap **Looks right** or save an edit.
+- **New name or PIN?** Settings → Save from other apps → **Update**.
 
-To move a Shortcut to the top of the menu, scroll to the bottom of the share menu, tap **Edit Actions**, and add it to Favorites.
+To move it to the top of the menu, scroll to the bottom of the share menu, tap **Edit Actions**, and add it to Favorites.
 
-Your PIN is inside the Shortcut. Don't send a copy to anyone outside your group.
+The name and PIN are kept in `dinner-setup.json`, in the Shortcuts folder of each person's own iCloud Drive, so iCloud Drive has to be on. The older pair of Shortcuts, with a PIN typed into each, still works. Don't share those.

@@ -21,3 +21,7 @@ export const VAPID_PUBLIC_KEY = 'BNlFlhwpiToyu9noseqr7Ud6lxdg1oU2veOjnCT8Pl5FBzW
 
 // Sample data used in preview mode only.
 export const DATA_URL = 'data.json';
+
+// iCloud link to the share-menu Shortcut (SHARE.md). Until it's filled in, Settings doesn't offer it.
+// It's public: never link a Shortcut with a PIN typed into it.
+export const SHORTCUT = '';
