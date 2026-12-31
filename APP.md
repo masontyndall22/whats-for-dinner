@@ -121,7 +121,11 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 
 ## Sharing from an iPhone (worker/src/share.js, setup in SHARE.md)
 
-- iPhones don't let web apps into the share menu, so two Apple Shortcuts post to `/api/share`: one for links, one for pictures (up to 8).
+- iPhones don't let web apps into the share menu, so an Apple Shortcut, "Save Recipe", posts to `/api/share`: a link, text, or up to 8 pictures. (The older pair, one for links and one for pictures, still works.)
+- **Settings → Shortcuts** (js/pages/shortcuts.js) hands it out. **Add** opens its iCloud link (`SHORTCUT` in js/config.js). The button then becomes **Finish**, which runs the Shortcut once with this phone's name and PIN; it keeps them in the person's own iCloud Drive. After that it says **Update**, for a new name or PIN.
+- Add and Finish can't be one tap: the link is the same for everyone, and the phone can't run a Shortcut before it's been added or tell the app when it has.
+- Finish finds the Shortcut by its name and marks its message with `dinner-setup`. Change either one in both places.
+- The section and its link on Add a recipe show on iPhones only, after the group PIN has been accepted, never in the demo, and only once `SHORTCUT` is filled in.
 - It uses the same importing code, saves at once with `needsCheck`, and notifies the whole group. The notification opens that recipe (`?view=ID#recipe`).
 - "Needs a check" goes away with "Looks right" or by saving an edit.
 - The reply is always one plain sentence with status 200, because the Shortcut shows it as is. Keep it that way.
@@ -218,6 +222,8 @@ The phone shrinks photos to about 100 KB and saves its own copy, because TikTok 
 - 2026-12-24: cooking steps can be swiped (they couldn't at first, on purpose), and the ingredients are a card that grows rather than a sheet behind an icon.
 
 - 2026-12-24: in the photo grids (Recipes and the pick page), names stop at two lines with "…" so every row is the same height. The full name is on the recipe’s page.
+
+- 2026-12-31: one share-menu Shortcut instead of two, added from Settings, with the name and PIN filled in by the app. The app says "screenshot", not TikTok or Instagram, except when someone pastes one of those links.
 
 ## Database migrations run
 
