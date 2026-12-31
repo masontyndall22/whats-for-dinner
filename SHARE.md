@@ -1,17 +1,17 @@
-# Save to Dinner: the iPhone share menu
+# Save Recipe: the iPhone share menu
 
 One Shortcut saves recipes from websites, screenshots and photos. The owner builds it once and shares its link.
-Everyone else gets it from the app: **Settings → Save from other apps → Add**, then **Finish**.
+Everyone else gets it from the app: **Settings → Shortcuts → Add**, then **Finish**.
 
 Button names can differ slightly between iOS versions.
 
 ## 1. Build the Shortcut (owner, once)
 
-If you already have a "Save to Dinner" or "Scan to Dinner", rename them to "Old …" first. **The new one must be named exactly `Save to Dinner`**, because the Finish button looks for that name.
+**It must be named exactly `Save Recipe`**, because the Finish button looks for that name. Your older "Save to Dinner" and "Scan to Dinner" can stay until this one works.
 
 **Start**
 
-1. In **Shortcuts**, tap **+** and name it **Save to Dinner**.
+1. In **Shortcuts**, tap **+** and name it **Save Recipe**.
 2. Tap **ⓘ** and turn on **Show in Share Sheet**.
 3. In the "Receive…" line at the top, leave only **Images**, **Text** and **URLs** on.
 4. Add a **Text** action. Put only the **Shortcut Input** variable in it.
@@ -78,12 +78,12 @@ On your phone, then on one that has never had it:
 
 ## Using it
 
-- **A website:** Share, then **Save to Dinner**.
-- **A post or video:** open the full caption, take a screenshot, then share the screenshot to **Save to Dinner**. Pick up to 8 in Photos for a long one.
+- **A website:** Share, then **Save Recipe**.
+- **A post or video:** open the full caption, take a screenshot, then share the screenshot to **Save Recipe**. Pick up to 8 in Photos for a long one.
 - iPhone asks for permission the first few times. Choose **Always Allow**.
 - Reading a screenshot can take up to 40 seconds. A message then says what was saved, or why nothing was.
 - The recipe shows **Needs a check** until you tap **Looks right** or save an edit.
-- **New name or PIN?** Settings → Save from other apps → **Update**.
+- **New name or PIN?** Settings → Shortcuts → **Update**.
 
 To move it to the top of the menu, scroll to the bottom of the share menu, tap **Edit Actions**, and add it to Favorites.
 

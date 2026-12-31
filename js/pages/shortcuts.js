@@ -1,4 +1,4 @@
-// APP FILE: "Save from other apps" in Settings, plus the link to it on Add a recipe.
+// APP FILE: the Shortcuts part of Settings, plus the link to it on Add a recipe.
 // A web app can't install a Shortcut, so Add opens its iCloud link and the person adds it there (see SHARE.md).
 // The button then turns into Finish, which runs it once with this phone's name and PIN for it to keep.
 // Shown on iPhones only, once the group PIN has been accepted, and only when SHORTCUT in js/config.js is filled in.
@@ -9,7 +9,7 @@ import { isDemo } from '../state.js';
 import { SHORTCUT } from '../config.js';
 
 const onIphone = /iPhone|iPod/.test(navigator.userAgent);
-const RUN = 'shortcuts://run-shortcut?name=Save%20to%20Dinner&input=text&text='; // the name must match the Shortcut's exactly
+const RUN = 'shortcuts://run-shortcut?name=Save%20Recipe&input=text&text='; // the name must match the Shortcut's exactly
 
 // A PIN that's still being typed hasn't been checked yet: cachePin is the one the kitchen was opened with.
 const signedIn = () => hasApi() && !isDemo() && Boolean(get().group) && read('cachePin') === get().pin;
