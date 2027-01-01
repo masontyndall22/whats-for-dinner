@@ -22,16 +22,16 @@ Button names can differ slightly between iOS versions.
 
 5. Add **If**: the **Text** from step 4, **contains**, `dinner-setup`.
 6. Inside the If, add:
-   1. **Save File**, saving the **Text** from step 4. Turn **Ask Where to Save** off, choose the **Shortcuts** folder, set the path to `dinner-setup.json`, and turn **Overwrite If File Exists** on.
-   2. **Show Notification**: `You’re all set. Share a recipe to try it.`
+   1. **Save File**, saving the **Text** from step 4. Turn **Ask Where to Save** off, choose the **Shortcuts** folder, set the path to `dinner-setup.txt`, and turn **Overwrite If File Exists** on. It has to end in `.txt`: iPhone saves text that way whatever you type, and step 8 then can’t find it.
+   2. **Show Notification**: `You’re all set. Share a recipe to try it.` Clear any **Saved File** bubble, since that file holds the PIN.
    3. **Stop This Shortcut**
 7. Delete **Otherwise** if it was added. Everything from here on goes after **End If**.
 
 **Read them back**
 
-8. **Get File from Folder**: the **Shortcuts** folder, path `dinner-setup.json`. If it says "Get file from **If Result**", clear that and choose the folder, or you’ll get "Invalid file path". Turn **Error If Not Found** off.
+8. **Get File from Folder**: the **Shortcuts** folder, path `dinner-setup.txt`. If it says "Get file from **If Result**", clear that and choose the folder, or you’ll get "Invalid file path". Turn **Error If Not Found** off.
 9. **If** that **File** **does not have any value**: **Show Notification** `Open What’s For Dinner, go to Settings, and tap Finish first.`, then **Stop This Shortcut**. **End If**.
-10. **Get Dictionary from Input**, using the **File** from step 8.
+10. **Get Text from Input**, using the **File** from step 8, then **Get Dictionary from Input**, using that new **Text**.
 11. **Get Dictionary Value** for `pin`, then another for `name`, both from that **Dictionary** (the second one tends to pick "Dictionary Value" instead).
 
 **Get any pictures ready**
@@ -54,7 +54,7 @@ Button names can differ slightly between iOS versions.
     |-----|-------|
     | `pin` | the Dictionary Value for `pin` |
     | `name` | the Dictionary Value for `name` |
-    | `text` | the **Text** from step 4 |
+    | `text` | the **Text** from step 4 (not the one from step 10) |
     | `photos` | the **Combined Text** from step 12 |
 
     `photos` is empty for a link. When it has pictures, the server uses those and ignores `text`.
@@ -89,4 +89,4 @@ On your phone, then on one that has never had it:
 
 To move it to the top of the menu, scroll to the bottom of the share menu, tap **Edit Actions**, and add it to Favorites.
 
-The name and PIN are kept in `dinner-setup.json`, in the Shortcuts folder of each person's own iCloud Drive, so iCloud Drive has to be on. The older pair of Shortcuts, with a PIN typed into each, still works. Don't share those.
+The name and PIN are kept in `dinner-setup.txt`, in the Shortcuts folder of each person's own iCloud Drive, so iCloud Drive has to be on. The older pair of Shortcuts, with a PIN typed into each, still works. Don't share those.
