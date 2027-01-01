@@ -15,7 +15,7 @@ Button names can differ slightly between iOS versions.
 
 1. In **Shortcuts**, tap **+** and name it **Save Recipe**.
 2. Tap **ⓘ** and turn on **Show in Share Sheet**.
-3. In the "Receive…" line at the top, leave only **Images**, **Text** and **URLs** on.
+3. In the "Receive…" line at the top, leave only **Images**, **Text** and **URLs** on (**Apps** is often on too).
 4. Add a **Text** action. Put only the **Shortcut Input** variable in it.
 
 **Keep the name and PIN that the app sends**
@@ -36,7 +36,7 @@ Button names can differ slightly between iOS versions.
 
 **Get any pictures ready**
 
-12. **If** the **Text** from step 4 **does not contain** `http`. Inside it, in order:
+12. **If** the **Text** from step 4 **does not contain** `http` (lowercase: autocorrect likes to make it "Http"). Inside it, in order:
     1. **Get Images from Input**, using **Shortcut Input**
     2. **Repeat with Each**, going through those **Images**
     3. Inside the repeat: **Resize Image**, using **Repeat Item**, width **1200**, height **Auto**
@@ -48,7 +48,7 @@ Button names can differ slightly between iOS versions.
 **Send it**
 
 14. **Get Contents of URL**: `https://whats-for-dinner-api.caffiend.workers.dev/api/share`
-    Set **Method** to **POST** and **Request Body** to **JSON**, then add four **Text** fields:
+    Set **Method** to **POST** and **Request Body** to **JSON**, then add four **Text** fields. Their names must be all lowercase:
 
     | Key | Value |
     |-----|-------|
@@ -58,7 +58,10 @@ Button names can differ slightly between iOS versions.
     | `photos` | the **Combined Text** from step 12 |
 
     `photos` is empty for a link. When it has pictures, the server uses those and ignores `text`.
-15. **Show Notification**, with the **Contents of URL** variable.
+15. **If** the **Contents of URL** **does not contain** `in the app` (all lowercase). Only the message for a saved recipe has those words.
+16. Inside the If: **Show Notification**, with the **Contents of URL** variable. Then **End If**, with no **Otherwise**.
+
+So the Shortcut only speaks up when nothing was saved. When it works, the app's own notification says so, for anyone who has those turned on.
 
 ## 2. Put it in the app (owner, once)
 
@@ -83,7 +86,7 @@ On your phone, then on one that has never had it:
 - **A website:** Share, then **Save Recipe**.
 - **A post or video:** open the full caption, take a screenshot, then share the screenshot to **Save Recipe**. Pick up to 8 in Photos for a long one.
 - iPhone asks for permission the first few times. Choose **Always Allow**.
-- Reading a screenshot can take up to 40 seconds. A message then says what was saved, or why nothing was.
+- Reading a screenshot can take up to 40 seconds. The app then notifies you, or the Shortcut says why nothing was saved.
 - The recipe shows **Needs a check** until you tap **Looks right** or save an edit.
 - **New name or PIN?** Settings → Shortcuts → **Update**.
 
