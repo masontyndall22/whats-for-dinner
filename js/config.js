@@ -24,4 +24,4 @@ export const DATA_URL = 'data.json';
 
 // iCloud link to the share-menu Shortcut (SHARE.md). Until it's filled in, Settings doesn't offer it.
 // It's public: never link a Shortcut with a PIN typed into it.
-export const SHORTCUT = '';
+export const SHORTCUT = 'https://www.icloud.com/shortcuts/bd7a7048010649cc9ebce65341cb30d2';
