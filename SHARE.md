@@ -9,6 +9,8 @@ Button names can differ slightly between iOS versions.
 
 **It must be named exactly `Save Recipe`**, because the Finish button looks for that name. Your older "Save to Dinner" and "Scan to Dinner" can stay until this one works.
 
+**Check every blue bubble as you go.** Shortcuts fills in the last result by itself, and it’s often the wrong one. Tap it, clear it, and pick the one named here.
+
 **Start**
 
 1. In **Shortcuts**, tap **+** and name it **Save Recipe**.
@@ -27,10 +29,10 @@ Button names can differ slightly between iOS versions.
 
 **Read them back**
 
-8. **Get File from Folder**: the **Shortcuts** folder, path `dinner-setup.json`. Turn **Error If Not Found** off.
+8. **Get File from Folder**: the **Shortcuts** folder, path `dinner-setup.json`. If it says "Get file from **If Result**", clear that and choose the folder, or you’ll get "Invalid file path". Turn **Error If Not Found** off.
 9. **If** that **File** **does not have any value**: **Show Notification** `Open What’s For Dinner, go to Settings, and tap Finish first.`, then **Stop This Shortcut**. **End If**.
 10. **Get Dictionary from Input**, using the **File** from step 8.
-11. **Get Dictionary Value** for `pin`, then another for `name`, both from that **Dictionary**.
+11. **Get Dictionary Value** for `pin`, then another for `name`, both from that **Dictionary** (the second one tends to pick "Dictionary Value" instead).
 
 **Get any pictures ready**
 
