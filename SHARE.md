@@ -58,7 +58,7 @@ Button names can differ slightly between iOS versions.
     | `photos` | the **Combined Text** from step 12 |
 
     `photos` is empty for a link. When it has pictures, the server uses those and ignores `text`.
-15. **If** the **Contents of URL** **does not contain** `in the app` (all lowercase). Only the message for a saved recipe has those words.
+15. **Get Text from Input**, using **Contents of URL**. Then **If** that new **Text** **does not contain** `in the app` (all lowercase). Only the message for a saved recipe has those words.
 16. Inside the If: **Show Notification**, with the **Contents of URL** variable. Then **End If**, with no **Otherwise**.
 
 So the Shortcut only speaks up when nothing was saved. When it works, the app's own notification says so, for anyone who has those turned on.
